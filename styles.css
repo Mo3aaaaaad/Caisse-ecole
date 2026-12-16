@@ -506,6 +506,45 @@ button {
   display: grid;
   gap: 15px;
 }
+.cash-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.cash-total strong, #cash-received, #cash-change {
+  font-variant-numeric: tabular-nums;
+  font-size: 22px;
+  font-weight: 750;
+}
+#cash-received { height: 54px; }
+.cash-keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.cash-keys button {
+  min-height: 46px;
+  border-radius: 12px;
+  background: #e8eee7;
+  color: var(--green);
+  font-weight: 700;
+}
+.cash-keys button:last-child { grid-column: 1 / -1; }
+.cash-keys button:active { background: var(--lime); }
+#cash-result {
+  display: grid;
+  align-content: center;
+  text-align: center;
+  background: #e8eee7;
+  color: var(--green);
+  min-height: 86px;
+  border-radius: 14px;
+  padding: 8px;
+  font-weight: 650;
+}
+#cash-change { font-size: clamp(26px, 8vw, 36px); line-height: 1.2; }
+#cash-result.short { background: #fff0df; color: #903e13; }
 .modal label {
   font-size: 12px;
   font-weight: 750;

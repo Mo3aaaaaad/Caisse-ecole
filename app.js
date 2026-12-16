@@ -139,7 +139,7 @@ function renderHistory() {
       ? rows
           .map(
             (s) =>
-              `<div class="history-row"><div><strong>${s.items.map((i) => `${i.qty}× ${esc(label(i))}`).join(", ")}</strong><small>${new Date(s.timestamp).toLocaleString("fr-BE")} · ${esc(s.seller)}<br>${esc(s.id)}</small></div><span class="badge ${s.payment.type === "cash" ? "cash" : ""}">${method(s.payment.type) + " · " + status(s)}</span><strong>${eur(s.total)}</strong>${s.payment.status === "pending" ? `<button class="secondary" data-resume="${esc(s.id)}">Traiter le paiement</button>` : ""}</div>`,
+              `<div class="history-row"><div><strong>${s.items.map((i) => `${i.qty}× ${esc(label(i))}`).join(", ")}</strong><small>${new Date(s.timestamp).toLocaleString("fr-BE")} · ${esc(s.seller)}<br>${esc(s.id)}${s.payment.received == null ? "" : `<br>Reçu : ${eur(s.payment.received)} · Rendu : ${eur(s.payment.change)}`}</small></div><span class="badge ${s.payment.type === "cash" ? "cash" : ""}">${method(s.payment.type) + " · " + status(s)}</span><strong>${eur(s.total)}</strong>${s.payment.status === "pending" ? `<button class="secondary" data-resume="${esc(s.id)}">Traiter le paiement</button>` : ""}</div>`,
           )
           .join("")
       : `<div class="empty-state">Aucune vente trouvée.</div>`;
@@ -157,6 +157,9 @@ async function renderStats() {
   for (const k of ["revenue", "average", "cash", "transfer"])
     $("#stat-" + k).textContent = eur(r[k]);
   $("#stat-sales").textContent = r.sales;
+  $("#stat-tender").textContent = "Reçu : " + eur(r.received);
+  $("#stat-change").textContent = "Rendu : " + eur(r.change);
+  $("#stat-legacy").textContent = r.legacyCash ? r.legacyCash + " sans détail du rendu" : "";
   $("#product-stats").innerHTML =
     r.products
       .map(
@@ -169,7 +172,54 @@ async function renderStats() {
 let pending = null,
   busy = false,
   fromHistory = false;
+
+const cashField = $("#cash-received");
+const paymentHeading = $(".payment-modal h2");
+const methodQuestion = paymentHeading.textContent;
+
+function showCash(visible) {
+  $("#cash-form").hidden = !visible;
+  $(".pay-options").hidden = visible;
+  paymentHeading.textContent = visible ? "Espèces" : methodQuestion;
+  cashField.value = "";
+  if (visible) {
+    $("#qr-error").textContent = "";
+    $(".payment-modal").scrollTop = 0;
+    updateCash();
+  }
+}
+
+function updateCash() {
+  const total = sum(cart);
+  const raw = cashField.value.trim();
+  const match = /^(\d{1,9})(?:[,.](\d{1,2}))?$/.exec(raw);
+  const received = match
+    ? Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0"))
+    : null;
+  const change = received === null ? null : received - total;
+  $("#cash-total").textContent = eur(total);
+  $("#cash-result").classList.toggle("short", !!raw && (change === null || change < 0));
+  $("#cash-label").textContent = !raw ? "Monnaie à rendre"
+    : change === null ? "Saisissez un montant positif avec deux décimales au maximum."
+    : change < 0 ? "Montant manquant"
+    : change === 0 ? "Aucune monnaie à rendre" : "Monnaie à rendre";
+  $("#cash-change").textContent = !raw ? "—" : change ? eur(Math.abs(change)) : "";
+  const valid = total > 0 && change !== null && change >= 0;
+  $("#confirm-cash").disabled = !valid;
+  return valid ? { received, change } : null;
+}
+
+cashField.addEventListener("input", updateCash);
+$(".cash-keys").addEventListener("click", (event) => {
+  const key = event.target.closest("[data-tender]")?.dataset.tender;
+  if (!key || busy) return;
+  const cents = key === "exact" ? sum(cart) : Number(key);
+  cashField.value = Math.floor(cents / 100) + "," + String(cents % 100).padStart(2, "0");
+  updateCash();
+});
+
 function resetTransfer() {
+  showCash(false);
   pending = null;
   const canvas = $("#qr-canvas");
   canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
@@ -243,9 +293,19 @@ function snapshot(type, status) {
 async function complete(type, state = "confirmed") {
   if ($("#payment-modal").hidden) return;
   if (type === "cash") {
-    if (pending) return;
+    if (pending || $("#cash-form").hidden) return;
+    const tender = updateCash();
+    if (!tender) return;
     const sale = snapshot(type, state);
-    await write("sales", (t) => t.add(sale));
+    Object.assign(sale.payment, tender);
+    $("#confirm-cash").disabled = true;
+    cashField.disabled = true;
+    try {
+      await write("sales", (t) => t.add(sale));
+    } finally {
+      cashField.disabled = false;
+      updateCash();
+    }
   } else {
     if (!pending) return;
     const id = pending.id;
@@ -329,6 +389,7 @@ document.addEventListener("submit", (e) => {
   e.preventDefault();
   const form = e.target;
   guard(async () => {
+    if (form.id === "cash-form") return complete("cash");
     const data = Object.fromEntries(new FormData(form));
     if (form.id === "setup-form") {
       const next = {
@@ -393,7 +454,7 @@ document.addEventListener("click", (e) => {
     if (d.edit) editProduct(d.edit);
     if (d.resume) await showTransfer(await get("sales", d.resume));
     if (d.pay === "transfer" && !pending) await showTransfer();
-    if (d.pay === "cash") await complete("cash");
+    if (d.pay === "cash" && !pending) showCash(true);
     if (d.export) await prepareFile(d.export);
     if (d.import) $("#" + d.import + "-file").click();
     switch (b.id) {

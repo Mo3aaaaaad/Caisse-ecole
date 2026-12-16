@@ -39,13 +39,21 @@ function sale(raw) {
     return { ...line, qty: integer(i.qty, 999) };
   });
   check(sum(lines) === integer(total));
+  const payment = { type, status };
+  // Les anciennes ventes en espèces n'ont aucun de ces deux champs.
+  if ("received" in raw.payment || "change" in raw.payment) {
+    check(type === "cash");
+    payment.received = integer(raw.payment.received);
+    payment.change = integer(raw.payment.change, 99999999999, 0);
+    check(payment.received - total === payment.change, "Rendu de monnaie incohérent.");
+  }
   return {
     id: identifier(id),
     seller: clean(seller),
     timestamp: integer(timestamp, 8640000000000000),
     items: lines,
     total,
-    payment: { type, status },
+    payment,
   };
 }
 function mergeSales(incoming) {

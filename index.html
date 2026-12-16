@@ -124,6 +124,9 @@
             <div class="stat-card">
               <span>Espèces</span><strong id="stat-cash">0,00 €</strong
               ><small>confirmées</small>
+              <small id="stat-tender"></small>
+              <small id="stat-change"></small>
+              <small id="stat-legacy"></small>
             </div>
             <div class="stat-card">
               <span>Virements</span><strong id="stat-transfer">0,00 €</strong
@@ -189,12 +192,31 @@
         <div class="pay-options">
           <button class="pay-option" data-pay="cash">
             <span>€</span><b>Espèces</b
-            ><small>Confirmer la remise d'espèces</small></button
+            ><small>Calculer la monnaie à rendre</small></button
           ><button class="pay-option" data-pay="transfer">
             <span>⌁</span><b>Virement bancaire</b
             ><small>Afficher un QR code EPC SEPA</small>
           </button>
         </div>
+        <form id="cash-form" hidden autocomplete="off">
+          <div class="cash-total">Total à payer <strong id="cash-total"></strong></div>
+          <label for="cash-received">Montant reçu (€)
+            <input id="cash-received" inputmode="decimal" placeholder="0,00" required />
+          </label>
+          <div class="cash-keys">
+            <button type="button" data-tender="500">5 €</button>
+            <button type="button" data-tender="1000">10 €</button>
+            <button type="button" data-tender="2000">20 €</button>
+            <button type="button" data-tender="5000">50 €</button>
+            <button type="button" data-tender="exact">Montant exact</button>
+          </div>
+          <div id="cash-result" role="status" aria-atomic="true">
+            <span id="cash-label"></span><strong id="cash-change"></strong>
+          </div>
+          <button type="submit" class="primary wide" id="confirm-cash" disabled>
+            Confirmer le paiement
+          </button>
+        </form>
         <div id="qr-error" role="alert"></div>
         <div id="qr-area" hidden>
           <div class="qr-wrap">

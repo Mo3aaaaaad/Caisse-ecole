@@ -5,6 +5,9 @@ function report(rows) {
   const inc = (map, k, n) => map.set(k, (map.get(k) || 0) + n);
   const r = {
     cash: 0,
+    received: 0,
+    change: 0,
+    legacyCash: 0,
     transfer: 0,
     pending: 0,
     cancelled: 0,
@@ -20,6 +23,13 @@ function report(rows) {
     }
     r.sales++;
     r[type] += s.total;
+    if (type === "cash") {
+      if (s.payment.received == null) r.legacyCash++;
+      else {
+        r.received += s.payment.received;
+        r.change += s.payment.change;
+      }
+    }
     inc(sellers, s.seller, s.total);
     for (const i of s.items) {
       const category = i.category || "Non classé",
@@ -132,10 +142,15 @@ function workbook(rows) {
   const r = report(rows),
     amount = (c) => ({ c }),
     join = (s, fn) => s.items.map(fn).join("\n");
+  const cashDetails = [
+    ["Espèces reçues (ventes détaillées)", amount(r.received)],
+    ["Monnaie rendue (ventes détaillées)", amount(r.change)],
+    ["Ventes espèces sans détail du rendu", r.legacyCash],
+  ];
   const sheets = [
     [
       "Historique",
-      [42, 23, 20, 32, 14, 30, 18, 16, 30],
+      [42, 23, 20, 32, 14, 30, 18, 16, 30, 20, 21],
       [
         [
           "Identifiant",
@@ -147,6 +162,8 @@ function workbook(rows) {
           "Total",
           "Paiement",
           "Statut",
+          "Montant reçu",
+          "Monnaie rendue",
         ],
         ...rows.map((s) => [
           s.id,
@@ -160,6 +177,8 @@ function workbook(rows) {
           amount(s.total),
           method(s.payment.type),
           status(s),
+          s.payment.received == null ? "" : amount(s.payment.received),
+          s.payment.change == null ? "" : amount(s.payment.change),
         ]),
       ],
     ],
@@ -196,6 +215,7 @@ function workbook(rows) {
         ["Ventes annulées", amount(r.cancelled)],
         ["Chiffre d’affaires confirmé", amount(r.revenue)],
         ["Nombre de transactions", rows.length],
+        ...cashDetails,
       ],
     ],
     [
@@ -207,6 +227,7 @@ function workbook(rows) {
         ["Ventes confirmées", r.sales],
         ["Panier moyen", amount(r.average)],
         ["Produit le plus vendu", r.products[0]?.name || "—"],
+        ...cashDetails,
         ...[
           ["Catégorie", r.categories],
           [
