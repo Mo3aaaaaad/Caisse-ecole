@@ -3,3 +3,13 @@
 *.json
 *.zip
 node_modules/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.csv
+*.sqlite*
+*.db
+*.log
+*.bak

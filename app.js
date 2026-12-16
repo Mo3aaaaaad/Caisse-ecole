@@ -52,7 +52,7 @@ function clean(s) {
     typeof s === "string" &&
       s.trim() &&
       s.length <= 80 &&
-      !/[\x00-\x1f]/.test(s),
+      !/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069\ud800-\udfff]/u.test(s),
     "Vérifiez les champs de texte.",
   );
   return s.trim();
@@ -171,6 +171,9 @@ let pending = null,
   fromHistory = false;
 function resetTransfer() {
   pending = null;
+  const canvas = $("#qr-canvas");
+  canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  for (const id of ["#qr-iban", "#qr-beneficiary", "#qr-amount"]) $(id).textContent = "";
   $("#cancel-payment").hidden = true;
   $("#qr-canvas").hidden = false;
   $(".transfer-details").hidden = false;
@@ -213,10 +216,12 @@ async function showTransfer(sale) {
   pending = sale;
   $("#cancel-payment").hidden = false;
   openModal("#payment-modal");
-  $("#qr-amount").textContent = eur(total);
-  $("#qr-beneficiary").textContent = "Bénéficiaire : " + config.beneficiary;
-  $("#qr-iban").textContent =
-    "IBAN : " + config.iban.match(/.{1,4}/g).join(" ");
+  if (!fromHistory) {
+    $("#qr-amount").textContent = eur(total);
+    $("#qr-beneficiary").textContent = "Bénéficiaire : " + config.beneficiary;
+    $("#qr-iban").textContent =
+      "IBAN : " + config.iban.match(/.{1,4}/g).join(" ");
+  }
   document
     .querySelectorAll(".pay-option")
     .forEach((button) => (button.hidden = true));
@@ -302,6 +307,7 @@ async function guard(fn) {
   }
 }
 async function init() {
+  if (window.self !== window.top) return;
   if ("serviceWorker" in navigator)
     navigator.serviceWorker
       .register("./sw.js", { updateViaCache: "none" })
@@ -368,6 +374,12 @@ document.addEventListener("click", (e) => {
       renderCart();
     }
     if (d.close !== undefined) {
+      if (b.closest("#output")) {
+        const link = $("#download");
+        URL.revokeObjectURL(link.href);
+        link.removeAttribute("href");
+        $("#share").onclick = null;
+      }
       if (b.closest("#payment-modal")) {
         if (pending && !fromHistory) {
           cart = [];

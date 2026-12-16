@@ -30,7 +30,7 @@ const EPC = (() => {
     if (country === 'BE' && (Number(iban.slice(4,14)) % 97 || 97) !== Number(iban.slice(14)))
       throw Error('Clé du compte belge invalide.');
     if (!beneficiary.trim() || Array.from(beneficiary).length > 70 ||
-        /[\u0000-\u001f\u007f-\u009f\u2028\u2029\uD800-\uDFFF]/u.test(beneficiary))
+        /[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\uD800-\uDFFF]/u.test(beneficiary))
       throw Error('Bénéficiaire invalide (1 à 70 caractères sur une ligne).');
   }
 

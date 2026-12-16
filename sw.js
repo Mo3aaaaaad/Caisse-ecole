@@ -1,5 +1,5 @@
 const prefix = "elan-" + self.registration.scope + "-";
-const cacheName = prefix + "v5";
+const cacheName = prefix + "v6";
 const files = [
   "./",
   "./index.html",
@@ -43,7 +43,7 @@ self.addEventListener("install", (event) =>
     (async () => {
       const cache = await caches.open(cacheName);
       await cache.addAll(
-        files.map((path) => new Request(path, { cache: "reload" })),
+        files.map((path) => new Request(path, { cache: "reload", redirect: "error", credentials: "omit" })),
       );
       await self.skipWaiting();
     })(),
@@ -63,12 +63,14 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET" || !req.url.startsWith(self.registration.scope))
     return;
+  const url = new URL(req.url);
+  if (url.search || !files.some(path => new URL(path, self.registration.scope).href === req.url)) return;
   event.respondWith(
     caches
       .open(cacheName)
       .then(
         async (cache) =>
-          (await cache.match(req, { ignoreSearch: true })) || fetch(req),
+          (await cache.match(req)) || fetch(req),
       ),
   );
 });

@@ -1,6 +1,6 @@
 # Élan · Caisse scolaire
 
-[Ouvrir la caisse sur iPhone](https://enyubxl.github.io/Caisse-ecole/)
+Adresse prévue après activation de GitHub Pages — [Ouvrir la caisse sur iPhone](https://mo3aaaaaad.github.io/Caisse-ecole/)
 
 Cette caisse fonctionne hors ligne après le premier chargement. Elle propose 22 produits, des suppléments et des ventes personnalisées. Chaque appareil conserve son catalogue, sa configuration et son historique dans IndexedDB. Aucune synchronisation automatique entre vendeurs.
 
@@ -24,3 +24,11 @@ Pour les virements, le QR SEPA contient le bénéficiaire, l’IBAN et le montan
 - Pour transférer les produits et photos, utiliser **Réglages → Gestion des produits → Exporter le catalogue JSON**. Sur l’autre appareil, importer ce fichier et vérifier l’aperçu.
 
 Conserver les sauvegardes hors du dépôt. La suppression des données du site ou la perte de l’appareil peut effacer les données locales.
+
+## Confidentialité
+
+L’application ne chiffre pas elle-même IndexedDB. Protéger l’accès à l’appareil. Les exports de ventes contiennent les identifiants vendeurs. Utiliser des pseudonymes et conserver les fichiers uniquement entre vendeurs autorisés. Importer uniquement des sauvegardes de confiance, car leur provenance ne peut pas être authentifiée.
+
+Le navigateur partage le stockage entre les sites de même origine, y compris les autres projets servis sous le même domaine GitHub Pages. Réserver ce domaine aux applications de confiance. Avant tout changement de domaine, sauvegarder les ventes et le catalogue.
+
+Les scripts QR sont contrôlés par empreinte SHA-384 dans `index.html`. Lors d’une mise à jour, vérifier les sources avant de renouveler leurs empreintes et changer la version du cache dans `sw.js`.

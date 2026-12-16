@@ -46,7 +46,7 @@ let catalog,
   filter = "",
   editing;
 const imageFor = (p) =>
-  p.photo ||
+  (typeof p.photo === "string" && p.photo.startsWith("data:image/jpeg;base64,") && p.photo) ||
   (official.some((i) => i.id === p.id)
     ? "images/" + p.id + ".webp"
     : "icon-192.png");
@@ -69,7 +69,7 @@ function renderCatalog() {
     .filter((p) => !filter || filter === p.category)
     .map(
       (p) =>
-        `<button class="product-card" data-add="${p.id}"><img class="product-art" alt="" src="${imageFor(p)}"><b>${esc(p.name)}</b><small>${eur(p.price)}</small></button>`,
+        `<button class="product-card" data-add="${esc(p.id)}"><img class="product-art" alt="" src="${esc(imageFor(p))}"><b>${esc(p.name)}</b><small>${eur(p.price)}</small></button>`,
     )
     .join("");
 }
@@ -98,7 +98,7 @@ function admin() {
   $("#products").innerHTML = catalog.products
     .map(
       (p) =>
-        `<button data-edit="${p.id}"><span>${esc(p.name)}<small>${esc(p.category)} · ${{ active: "Disponible", off: "Rupture", archived: "Archivé" }[p.state]}</small></span>${eur(p.price)}</button>`,
+        `<button data-edit="${esc(p.id)}"><span>${esc(p.name)}<small>${esc(p.category)} · ${{ active: "Disponible", off: "Rupture", archived: "Archivé" }[p.state]}</small></span>${eur(p.price)}</button>`,
     )
     .join("");
   openModal("#admin");
@@ -139,15 +139,18 @@ async function photo(file) {
   img.src = URL.createObjectURL(file);
   try {
     await img.decode();
-    const canvas = document.createElement("canvas"),
-      s = Math.min(1, 640 / Math.max(img.width, img.height));
-    canvas.width = Math.max(1, Math.round(img.width * s));
-    canvas.height = Math.max(1, Math.round(img.height * s));
-    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.82);
+    return resizedPhoto(img);
   } finally {
     URL.revokeObjectURL(img.src);
   }
+}
+function resizedPhoto(img) {
+  const canvas = document.createElement("canvas"),
+    s = Math.min(1, 640 / Math.max(img.width, img.height));
+  canvas.width = Math.max(1, Math.round(img.width * s));
+  canvas.height = Math.max(1, Math.round(img.height * s));
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.82);
 }
 async function saveCatalog(next) {
   await put("meta", next, "catalog");

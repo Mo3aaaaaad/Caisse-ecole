@@ -8,7 +8,7 @@ function integer(n, max = 99999999999, min = 1) {
 }
 function item(raw) {
   const { id, name, price, category, extra = 0, option = "" } = raw;
-  check(extra ? clean(option) : option === "");
+  check(extra ? clean(option) === option : option === "");
   return {
     id: identifier(id),
     name: clean(name),
@@ -29,10 +29,15 @@ function sale(raw) {
   } = raw;
   check(
     ["cash", "transfer"].includes(type) &&
-      ["confirmed", "pending", "cancelled"].includes(status),
+      ["confirmed", "pending", "cancelled"].includes(status) &&
+      !(status === "pending" && type === "cash"),
   );
   check(Array.isArray(items) && items.length);
-  const lines = items.map((i) => ({ ...item(i), qty: integer(i.qty, 999) }));
+  const lines = items.map((i) => {
+    const line = item(i);
+    check(line.extra < line.price);
+    return { ...line, qty: integer(i.qty, 999) };
+  });
   check(sum(lines) === integer(total));
   return {
     id: identifier(id),
@@ -76,10 +81,48 @@ function mergeSales(incoming) {
       });
   });
 }
+// Les catalogues Élan contiennent des JPEG réduits. Contrôler leur taille
+// avant le décodage et retirer les métadonnées des images importées.
+async function importedPhoto(value) {
+  if (value === "") return "";
+  const prefix = "data:image/jpeg;base64,";
+  check(typeof value === "string" && value.length < 2000000 && value.startsWith(prefix));
+  const encoded = value.slice(prefix.length);
+  check(!/[^a-zA-Z0-9+/=]/.test(encoded));
+  const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+  const view = new DataView(bytes.buffer);
+  check(view.getUint16(0) === 0xffd8 && view.getUint16(bytes.length - 2) === 0xffd9);
+  let dimensions = false, metadata = false;
+  for (let offset = 2; offset < bytes.length;) {
+    check(bytes[offset] === 255);
+    const marker = bytes[offset + 1];
+    if (marker === 0xda) break;
+    const length = view.getUint16(offset + 2);
+    check(length >= 2 && offset + 2 + length <= bytes.length);
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      check(!dimensions && length >= 8);
+      integer(view.getUint16(offset + 5), 640);
+      integer(view.getUint16(offset + 7), 640);
+      dimensions = true;
+    }
+    if (marker === 0xfe || (marker >= 0xe1 && marker <= 0xef)) metadata = true;
+    offset += 2 + length;
+  }
+  check(dimensions);
+  const img = new Image();
+  img.src = value;
+  await img.decode();
+  check(img.naturalWidth <= 640 && img.naturalHeight <= 640);
+  return metadata ? resizedPhoto(img) : value;
+}
 async function preview(data) {
   check(Array.isArray(data.categories) && Array.isArray(data.products));
+  check(data.categories.length <= 1000 && data.products.length <= 10000);
+  const incomingCategories = new Set(data.categories);
+  check(incomingCategories.size === data.categories.length);
   const next = structuredClone(catalog),
     seen = new Set(),
+    existing = new Map(next.products.map(p => [p.id, p])),
     changes = [];
   for (const c of data.categories) {
     check(clean(c) === c);
@@ -92,19 +135,13 @@ async function preview(data) {
     const p = { ...item(raw), state: raw.state, photo: raw.photo };
     check(
       !seen.has(p.id) &&
-        data.categories.includes(p.category) &&
+        incomingCategories.has(p.category) &&
+        p.price <= 999999999 &&
         ["active", "off", "archived"].includes(p.state),
     );
     seen.add(p.id);
-    check(typeof p.photo === "string" && p.photo.length < 2000000);
-    if (p.photo) {
-      check(/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(p.photo));
-      const img = new Image();
-      img.src = p.photo;
-      await img.decode();
-      check(img.width <= 640 && img.height <= 640);
-    }
-    const prev = next.products.find((x) => x.id === p.id);
+    p.photo = await importedPhoto(p.photo);
+    const prev = existing.get(p.id);
     if (!prev) {
       next.products.push(p);
       changes.push("Ajout · " + p.name + " · " + eur(p.price));
@@ -154,7 +191,13 @@ for (const type of ["sales", "catalog"]) {
       const file = e.target.files[0];
       e.target.value = "";
       if (!file) return;
-      const obj = JSON.parse(await file.text());
+      check(file.size <= 64 * 1024 * 1024, "Import limité à 64 Mio par fichier.");
+      let obj;
+      try {
+        obj = JSON.parse(await file.text());
+      } catch {
+        throw Error("Fichier JSON illisible.");
+      }
       check(
         obj.version === 1 && obj.type === type,
         "Format JSON incompatible.",
