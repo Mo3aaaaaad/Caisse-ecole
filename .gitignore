@@ -1,0 +1,5 @@
+.verify/
+*.xlsx
+*.json
+*.zip
+node_modules/

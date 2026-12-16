@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="fr" data-type="software" data-radius="soft">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f6f7f2" />
+    <meta
+      name="description"
+      content="Caisse scolaire hors ligne, sécurisée et pensée pour iPhone."
+    />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>Élan — Caisse scolaire</title>
+  </head>
+  <body>
+    <div id="app" class="app-shell" hidden>
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">É</span
+          ><span><b>Élan</b><small>Caisse scolaire</small></span>
+        </div>
+        <div class="seller-chip" id="seller-chip"></div>
+      </header>
+      <main>
+        <section id="caisse-view" class="view active">
+          <div class="view-head">
+            <div>
+              <p class="eyebrow">Encaisser</p>
+              <h1>Nouvelle vente</h1>
+            </div>
+            <button
+              class="icon-btn"
+              id="settings-btn"
+              aria-label="Ouvrir les réglages"
+            >
+              ⚙
+            </button>
+          </div>
+          <div class="cash-layout">
+            <div>
+              <div id="categories"></div>
+              <div id="catalog" class="catalog-grid"></div>
+              <button class="custom-card" id="custom-btn">
+                <span class="custom-plus">＋</span
+                ><span
+                  ><b>Vente personnalisée</b
+                  ><small>Sans création de produit au catalogue</small></span
+                >
+              </button>
+            </div>
+            <aside class="cart-panel">
+              <div class="cart-title">
+                <h2>Panier</h2>
+                <span id="cart-count">0 article</span>
+              </div>
+              <div id="cart-items" class="cart-items">
+                <div class="empty-state">Panier vide</div>
+              </div>
+              <div class="cart-total">
+                <span>Total à encaisser</span
+                ><strong id="cart-total">0,00 €</strong>
+              </div>
+              <button class="primary wide" id="checkout-btn" disabled>
+                Passer au paiement <span>→</span>
+              </button>
+            </aside>
+          </div>
+        </section>
+        <section id="historique-view" class="view">
+          <div class="view-head">
+            <div>
+              <p class="eyebrow">Traçabilité</p>
+              <h1>Historique des ventes</h1>
+            </div>
+            <button class="secondary" id="export-btn">Exporter</button>
+          </div>
+          <div class="filters">
+            <label class="search"
+              ><span>⌕</span
+              ><input
+                id="history-search"
+                placeholder="Rechercher une vente…" /></label
+            ><select id="history-filter">
+              <option value="all">Tous les paiements</option>
+              <option value="cash">Espèces</option>
+              <option value="transfer">Virements</option>
+              <option value="pending">En attente</option>
+              <option value="confirmed">Confirmé manuellement</option>
+              <option value="cancelled">Annulé</option>
+            </select>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </section>
+        <section id="stats-view" class="view">
+          <div class="view-head">
+            <div>
+              <p class="eyebrow">Vue d’ensemble</p>
+              <h1>Statistiques des ventes</h1>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card accent">
+              <span>Chiffre d’affaires</span
+              ><strong id="stat-revenue">0,00 €</strong
+              ><small>ventes confirmées</small>
+            </div>
+            <div class="stat-card">
+              <span>Ventes</span><strong id="stat-sales">0</strong
+              ><small>transactions</small>
+            </div>
+            <div class="stat-card">
+              <span>Panier moyen</span><strong id="stat-average">0,00 €</strong
+              ><small>par vente</small>
+            </div>
+            <div class="stat-card">
+              <span>Espèces</span><strong id="stat-cash">0,00 €</strong
+              ><small>confirmées</small>
+            </div>
+            <div class="stat-card">
+              <span>Virements</span><strong id="stat-transfer">0,00 €</strong
+              ><small>confirmés manuellement</small>
+            </div>
+          </div>
+          <div class="sales-breakdown">
+            <div class="section-label">Articles vendus</div>
+            <div id="product-stats"></div>
+          </div>
+        </section>
+      </main>
+      <nav class="bottom-nav">
+        <button class="nav-item active" data-view="caisse">
+          <span>▣</span>Caisse</button
+        ><button class="nav-item" data-view="historique">
+          <span>◷</span>Historique</button
+        ><button class="nav-item" data-view="stats">
+          <span>⌁</span>Statistiques
+        </button>
+      </nav>
+    </div>
+    <div id="setup-modal" hidden class="modal-backdrop">
+      <div class="modal setup-modal">
+        <div class="modal-icon">✦</div>
+        <p class="eyebrow">Première ouverture</p>
+        <h2>Préparons votre caisse.</h2>
+        <p class="modal-intro">
+          Ces informations restent uniquement sur cet appareil. La configuration
+          bancaire sera verrouillée après validation.
+        </p>
+        <form id="setup-form">
+          <label
+            >Nom du bénéficiaire<input
+              name="beneficiary"
+              required
+              maxlength="80"
+              autocomplete="organization" /></label
+          ><label
+            >IBAN<input
+              name="iban"
+              required
+              maxlength="34"
+              placeholder="BE…"
+              autocapitalize="characters" /></label
+          ><label
+            >Identifiant vendeur<input
+              name="seller"
+              required
+              maxlength="30"
+              placeholder="Ex. Vendeur 1" /></label
+          ><button class="primary wide" type="submit">
+            Ouvrir la caisse <span>→</span>
+          </button>
+        </form>
+      </div>
+    </div>
+    <div id="payment-modal" class="modal-backdrop" hidden>
+      <div class="modal payment-modal">
+        <button class="close-btn" data-close>×</button>
+        <p class="eyebrow">Dernière étape</p>
+        <h2>Comment le client paie-t-il ?</h2>
+        <div class="pay-options">
+          <button class="pay-option" data-pay="cash">
+            <span>€</span><b>Espèces</b
+            ><small>Confirmer la remise d'espèces</small></button
+          ><button class="pay-option" data-pay="transfer">
+            <span>⌁</span><b>Virement bancaire</b
+            ><small>Afficher un QR code EPC SEPA</small>
+          </button>
+        </div>
+        <div id="qr-error" role="alert"></div>
+        <div id="qr-area" hidden>
+          <div class="qr-wrap">
+            <canvas
+              aria-label="QR de virement SEPA"
+              id="qr-canvas"
+              width="280"
+              height="280"
+            ></canvas>
+          </div>
+          <div class="transfer-details">
+            <strong id="qr-amount"></strong><span id="qr-beneficiary"></span
+            ><span id="qr-iban"></span>
+          </div>
+          <p class="notice">
+            Le virement n'est pas vérifié automatiquement. Vérifiez l’écran de
+            confirmation présenté par le client avant de confirmer la vente.
+          </p>
+          <button class="primary wide" id="confirm-transfer">
+            Confirmer manuellement</button
+          ><button class="secondary wide" id="cancel-payment" hidden>
+            Annuler la vente
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="custom-modal" class="modal-backdrop" hidden>
+      <div class="modal">
+        <button class="close-btn" data-close>×</button>
+        <p class="eyebrow">Article libre</p>
+        <h2>Vente personnalisée</h2>
+        <form id="custom-form">
+          <label
+            >Nom de l'article<input name="name" required maxlength="80"
+          /></label>
+          <div class="form-row">
+            <label
+              >Prix (€)<input
+                name="price"
+                required
+                inputmode="decimal"
+                type="number"
+                min="0.01"
+                step="0.01" /></label
+            ><label
+              >Quantité<input
+                name="qty"
+                required
+                type="number"
+                min="1"
+                max="999"
+                value="1"
+            /></label>
+          </div>
+          <button class="primary wide" type="submit">
+            Ajouter au panier <span>＋</span>
+          </button>
+        </form>
+      </div>
+    </div>
+    <div id="choice" class="modal-backdrop" hidden>
+      <div class="modal">
+        <button class="close-btn" data-close aria-label="Fermer">×</button>
+        <h2 id="choice-title">Choix</h2>
+        <div id="choice-name"></div>
+        <div class="actions">
+          <button class="primary" id="plain"></button
+          ><button class="secondary" id="plus"></button>
+        </div>
+      </div>
+    </div>
+    <div id="admin" class="modal-backdrop" hidden>
+      <div class="modal">
+        <button class="close-btn" data-close aria-label="Fermer">×</button>
+        <h2 id="admin-title">Gestion des produits</h2>
+        <p>Configuration bancaire verrouillée</p>
+        <button class="primary wide" id="new-product">
+          Ajouter un produit
+        </button>
+        <div class="actions">
+          <button class="secondary" data-export="catalog">
+            Exporter le catalogue JSON</button
+          ><button class="secondary" data-import="catalog">
+            Importer le catalogue JSON</button
+          ><input
+            id="catalog-file"
+            type="file"
+            accept=".json,application/json"
+            hidden
+          />
+        </div>
+        <div id="products"></div>
+      </div>
+    </div>
+    <div id="editor" class="modal-backdrop" hidden>
+      <div class="modal">
+        <button class="close-btn" data-close aria-label="Fermer">×</button>
+        <h2 id="edit-title">Produit</h2>
+        <form id="product-form">
+          <label>Nom<input name="name" required maxlength="80" /></label
+          ><label
+            >Prix (€)<input name="price" inputmode="decimal" required /></label
+          ><label
+            >Catégorie<select name="category"></select
+            ><input
+              name="newCategory"
+              placeholder="Nom de catégorie"
+              maxlength="80"
+              hidden /></label
+          ><label
+            >Importer ou remplacer la photo<input
+              name="photo"
+              type="file"
+              accept="image/*"
+          /></label>
+          <div class="form-row">
+            <label
+              >Supplément<input
+                name="option"
+                maxlength="80"
+                placeholder="Topping" /></label
+            ><label
+              >Supplément (€)<input
+                name="extra"
+                inputmode="decimal"
+                placeholder="Facultatif"
+            /></label>
+          </div>
+          <label
+            >Disponibilité<select name="state">
+              <option value="active">Disponible</option>
+              <option value="off">Rupture de stock</option>
+              <option value="archived">Archivé</option>
+            </select></label
+          ><button class="primary">Enregistrer</button>
+        </form>
+      </div>
+    </div>
+    <div id="files" class="modal-backdrop" hidden>
+      <div class="modal">
+        <button class="close-btn" data-close aria-label="Fermer">×</button>
+        <h2 id="files-title">Historique</h2>
+        <button class="primary wide" data-export="xlsx">
+          Exporter en Excel
+        </button>
+        <div class="actions">
+          <button class="secondary" data-export="sales">
+            Exporter les ventes JSON</button
+          ><button class="secondary" data-import="sales">
+            Importer les ventes JSON</button
+          ><input
+            id="sales-file"
+            type="file"
+            accept=".json,application/json"
+            hidden
+          />
+        </div>
+      </div>
+    </div>
+    <div id="output" class="modal-backdrop" hidden>
+      <div class="modal">
+        <button class="close-btn" data-close aria-label="Fermer">×</button>
+        <h2 id="output-title">Fichier prêt</h2>
+        <div class="actions">
+          <a class="primary" id="download">Télécharger</a
+          ><button id="share" class="secondary">Partager</button>
+        </div>
+      </div>
+    </div>
+    <div id="preview" class="modal-backdrop" hidden>
+      <div class="modal">
+        <button class="close-btn" data-close aria-label="Fermer">×</button>
+        <h2 id="preview-title">Aperçu de l’import</h2>
+        <p id="changes"></p>
+        <button class="primary wide" id="apply">Confirmer l’importation</button>
+      </div>
+    </div>
+    <div id="toast" class="toast" role="status"></div>
+    <script src="qr-codec.js"></script>
+    <script src="epc.js"></script>
+    <script src="catalogue.js"></script>
+    <script src="exports.js"></script>
+    <script src="imports.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
