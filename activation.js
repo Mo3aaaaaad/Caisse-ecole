@@ -1,13 +1,25 @@
 let db;
 const openDB = () =>
   new Promise((res, rej) => {
-    const r = indexedDB.open("elan-caisse", 1);
-    r.onupgradeneeded = () => {
-      r.result.createObjectStore("meta");
-      r.result.createObjectStore("sales", { keyPath: "id" });
+    const r = indexedDB.open("elan-caisse", 2);
+    r.onblocked = () => {
+      document.getElementById("activation-error").textContent =
+        "Fermez les autres fenêtres de la caisse pour terminer la mise à jour.";
+    };
+    r.onupgradeneeded = ({ oldVersion }) => {
+      if (oldVersion === 0) {
+        r.result.createObjectStore("meta");
+        r.result.createObjectStore("sales", { keyPath: "id" });
+      } else if (oldVersion === 1) {
+        // Migration unique des essais. La version et l’effacement sont
+        // validés dans la même transaction, indépendamment du cache PWA.
+        r.transaction.objectStore("sales").clear();
+      }
     };
     r.onsuccess = () => {
       db = r.result;
+      db.onversionchange = () => db.close();
+      document.getElementById("activation-error").textContent = "";
       res();
     };
     r.onerror = () => rej(r.error);

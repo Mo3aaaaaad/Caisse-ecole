@@ -1,5 +1,5 @@
 const prefix = "elan-" + self.registration.scope + "-";
-const cacheName = prefix + "v8";
+const cacheName = prefix + "v9";
 const files = [
   "./",
   "./index.html",
