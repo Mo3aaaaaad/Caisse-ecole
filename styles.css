@@ -1004,3 +1004,55 @@ select,
     max-height: none;
   }
 }
+.heart::before {
+  content: "";
+  display: inline-block;
+  vertical-align: -.2em;
+  width: 1.25em;
+  height: 1.25em;
+  margin-right: .38em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23d9ec9e' stroke='%231f6b55' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M12 21 3.6 12.5C-2 6.3 6.1-.6 12 6.3 17.9-.6 26 6.3 20.4 12.5Z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.modal .gift-toggle { display:flex; gap:10px; align-items:center; min-height:46px; font-size:14px; cursor:pointer }
+.modal #give-change { width:22px; height:22px; flex:none; margin:0; accent-color:var(--green) }
+#gift-edit { display:grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap:10px; align-items:end }
+#gift-edit .cash-total { grid-column:1/-1; font-size:14px }
+#give-all { font-size:13px; padding:4px 8px; line-height:1.25 }
+#cash-donation, #bank-donation { font-weight:700; font-size:18px }
+.gift-keys { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin:12px 0 }
+.gift-keys button { font-size:14px; min-height:44px; padding:4px; background:#e8eee7; border-radius:12px; color:var(--green); font-weight:650 }
+.gift-keys button:last-child {grid-column:span 2}
+.gift-keys button:first-child {line-height:1.15}
+.gift-keys button[aria-pressed=true] {background:var(--green); color:white}
+#bank-breakdown {text-align:center; font-size:14px; margin-top:10px; font-weight:600}
+.payment-modal:has(#bank-gift:not([hidden])) h2 { font-size:22px }
+.receipt {display:grid; gap:3px; font-size:13px}
+.receipt b, .gift-heading {color:var(--green)}
+.receipt strong {font-size:15px}
+#admin-summary summary {cursor:pointer; padding:12px 0; font-weight:700; color:var(--green)}
+#admin-summary {margin-bottom:10px}
+#admin-totals, #donation-stats {font-variant-numeric:tabular-nums}
+.gift-heading {font-weight:750; font-size:16px}
+.breakdown-row {gap:12px}
+.breakdown-row b {text-align:right}
+@media(max-width:520px) {
+  #cash-form {gap:7px}
+  .payment-modal:has(#cash-form:not([hidden]), #bank-gift:not([hidden])) {
+    padding:16px;
+    max-height:calc(100dvh - 40px - env(safe-area-inset-bottom));
+  }
+  .payment-modal:has(#cash-form:not([hidden]), #bank-gift:not([hidden])) .eyebrow {display:none}
+  .payment-modal:has(#cash-form:not([hidden]), #bank-gift:not([hidden])) h2 {
+    margin-bottom:8px;
+    font-size:21px;
+    padding-right:34px;
+  }
+  .gift-keys {margin:8px 0}
+  #bank-gift:not([hidden]) ~ #qr-area .qr-wrap {width:min(100%, 42dvh, 310px);margin:7px auto}
+  #bank-gift:not([hidden]) ~ #qr-area .notice {margin:8px 0}
+  #gift-edit {gap:6px}
+  .modal .gift-toggle {min-height:44px}
+  #cash-form .cash-keys {gap:5px}
+  #cash-form #cash-result {min-height:70px}
+  .history-row .receipt {grid-column:1/-1}
+}

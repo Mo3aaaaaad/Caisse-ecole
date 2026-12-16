@@ -1,6 +1,6 @@
-# Élan · Caisse scolaire
+# Sma3il Shop · Caisse scolaire
 
-Adresse prévue après activation de GitHub Pages — [Ouvrir la caisse sur iPhone](https://mo3aaaaaad.github.io/Caisse-ecole/)
+[Ouvrir la caisse sur iPhone](https://mo3aaaaaad.github.io/Caisse-ecole/)
 
 Cette caisse fonctionne hors ligne après le premier chargement. Elle propose 22 produits, des suppléments et des ventes personnalisées. Chaque appareil conserve son catalogue, sa configuration et son historique dans IndexedDB. Aucune synchronisation automatique entre vendeurs.
 
@@ -8,7 +8,7 @@ Cette caisse fonctionne hors ligne après le premier chargement. Elle propose 22
 
 1. Ouvrir le lien ci-dessus dans Safari avec une connexion Internet.
 2. Appuyer sur **Partager → Sur l’écran d’accueil**, puis **Ajouter**. Si Safari propose **Ouvrir comme app web**, activer cette option.
-3. Ouvrir l’icône Élan en ligne et laisser les ressources se charger. Configurer la caisse depuis cette icône puis tester la réouverture en mode avion.
+3. Ouvrir l’icône Sma3il Shop en ligne et laisser les ressources se charger. Configurer la caisse depuis cette icône puis tester la réouverture en mode avion.
 
 ## Activation et première configuration
 
@@ -21,6 +21,12 @@ Le contrôle local utilise une empreinte PBKDF2-SHA-256 avec sel aléatoire et 6
 Sur chaque appareil, saisir le nom du bénéficiaire, son IBAN et un identifiant vendeur distinct. Vérifier les coordonnées avant validation car elles seront verrouillées. Ne jamais les ajouter aux fichiers du dépôt.
 
 Pour les virements, le QR SEPA contient le bénéficiaire, l’IBAN et le montant sans communication. Le vendeur confirme manuellement après avoir consulté la confirmation présentée par le client. La caisse ne vérifie pas la réception des fonds. Les paiements en attente peuvent être traités dans **Historique**.
+
+## Dons facultatifs
+
+En espèces, cocher la case uniquement à la demande du client. Le don proposé correspond à toute la monnaie. Un montant inférieur laisse la différence à rendre. Par virement, choisir « Aucun don » ou un montant avant le scan. Si le don change, scanner uniquement le dernier QR et valider un seul virement.
+
+Le chiffre d’affaires couvre les produits. Le total encaissé additionne ventes et dons confirmés. Les anciens tickets restent valides avec un don nul. Mettre à jour chaque appareil avant de fusionner les fichiers de ventes contenant des dons.
 
 ## Sauvegarder et exporter
 

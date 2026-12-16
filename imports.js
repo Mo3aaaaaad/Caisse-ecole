@@ -39,13 +39,17 @@ function sale(raw) {
     return { ...line, qty: integer(i.qty, 999) };
   });
   check(sum(lines) === integer(total));
+  const donation = integer(raw.donation === undefined ? 0 : raw.donation, 99999999999 - total, 0);
+  if ("collected" in raw)
+    check(raw.collected === (status === "confirmed" ? total + donation : 0),
+      "Total encaissé incohérent.");
   const payment = { type, status };
   // Les anciennes ventes en espèces n'ont aucun de ces deux champs.
   if ("received" in raw.payment || "change" in raw.payment) {
     check(type === "cash");
     payment.received = integer(raw.payment.received);
     payment.change = integer(raw.payment.change, 99999999999, 0);
-    check(payment.received - total === payment.change, "Rendu de monnaie incohérent.");
+    check(payment.received - total - donation === payment.change, "Rendu de monnaie incohérent.");
   }
   return {
     id: identifier(id),
@@ -53,6 +57,7 @@ function sale(raw) {
     timestamp: integer(timestamp, 8640000000000000),
     items: lines,
     total,
+    donation,
     payment,
   };
 }
@@ -89,7 +94,7 @@ function mergeSales(incoming) {
       });
   });
 }
-// Les catalogues Élan contiennent des JPEG réduits. Contrôler leur taille
+// Les catalogues Sma3il Shop contiennent des JPEG réduits. Contrôler leur taille
 // avant le décodage et retirer les métadonnées des images importées.
 async function importedPhoto(value) {
   if (value === "") return "";
@@ -207,7 +212,7 @@ for (const type of ["sales", "catalog"]) {
         throw Error("Fichier JSON illisible.");
       }
       check(
-        obj.version === 1 && obj.type === type,
+        (obj.version === 1 || (type === "sales" && obj.version === 2)) && obj.type === type,
         "Format JSON incompatible.",
       );
       if (type === "catalog") return preview(obj.data);

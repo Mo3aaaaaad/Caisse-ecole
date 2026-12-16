@@ -10,10 +10,6 @@ const openDB = () =>
       if (oldVersion === 0) {
         r.result.createObjectStore("meta");
         r.result.createObjectStore("sales", { keyPath: "id" });
-      } else if (oldVersion === 1) {
-        // Migration unique des essais. La version et l’effacement sont
-        // validés dans la même transaction, indépendamment du cache PWA.
-        r.transaction.objectStore("sales").clear();
       }
     };
     r.onsuccess = () => {

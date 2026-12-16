@@ -1,3 +1,7 @@
+// total reste le prix des articles, même pour les anciennes ventes.
+const due = s => s.total + (s.donation ?? 0);
+const collected = s => s.payment.status === "confirmed" ? due(s) : 0;
+
 function report(rows) {
   const products = new Map(),
     categories = new Map(),
@@ -5,6 +9,9 @@ function report(rows) {
   const inc = (map, k, n) => map.set(k, (map.get(k) || 0) + n);
   const r = {
     cash: 0,
+    cashGifts: 0,
+    transferGifts: 0,
+    giftCount: 0,
     received: 0,
     change: 0,
     legacyCash: 0,
@@ -18,8 +25,12 @@ function report(rows) {
   for (const s of rows) {
     const { status, type } = s.payment;
     if (status !== "confirmed") {
-      r[status] += s.total;
+      r[status] += due(s);
       continue;
+    }
+    if (s.donation > 0) {
+      r.giftCount++;
+      r[type + "Gifts"] += s.donation;
     }
     r.sales++;
     r[type] += s.total;
@@ -57,6 +68,9 @@ function report(rows) {
   for (const p of r.products)
     p.details = [...p.options].map(([k, v]) => v + " × " + k).join(", ");
   r.revenue = r.cash + r.transfer;
+  r.donations = r.cashGifts + r.transferGifts;
+  r.collected = r.revenue + r.donations;
+  r.giftAverage = r.giftCount ? Math.round(r.donations / r.giftCount) : 0;
   r.average = r.sales ? Math.round(r.revenue / r.sales) : 0;
   return r;
 }
@@ -143,6 +157,12 @@ function workbook(rows) {
     amount = (c) => ({ c }),
     join = (s, fn) => s.items.map(fn).join("\n");
   const cashDetails = [
+    ["Total des dons", amount(r.donations)],
+    ["Dons en espèces", amount(r.cashGifts)],
+    ["Dons par virement", amount(r.transferGifts)],
+    ["Transactions avec don", r.giftCount],
+    ["Don moyen", amount(r.giftAverage)],
+    ["Total général encaissé", amount(r.collected)],
     ["Espèces reçues (ventes détaillées)", amount(r.received)],
     ["Monnaie rendue (ventes détaillées)", amount(r.change)],
     ["Ventes espèces sans détail du rendu", r.legacyCash],
@@ -150,7 +170,7 @@ function workbook(rows) {
   const sheets = [
     [
       "Historique",
-      [42, 23, 20, 32, 14, 30, 18, 16, 30, 20, 21],
+      [42, 23, 20, 32, 14, 30, 18, 16, 30, 20, 21, 16, 23],
       [
         [
           "Identifiant",
@@ -159,11 +179,13 @@ function workbook(rows) {
           "Produits",
           "Quantités",
           "Suppléments",
-          "Total",
+          "Vente",
           "Paiement",
           "Statut",
           "Montant reçu",
           "Monnaie rendue",
+          "Don",
+          "Total encaissé",
         ],
         ...rows.map((s) => [
           s.id,
@@ -179,6 +201,8 @@ function workbook(rows) {
           status(s),
           s.payment.received == null ? "" : amount(s.payment.received),
           s.payment.change == null ? "" : amount(s.payment.change),
+          amount(s.donation ?? 0),
+          amount(collected(s)),
         ]),
       ],
     ],
@@ -208,11 +232,11 @@ function workbook(rows) {
       "Comptabilité",
       [42, 24],
       [
-        ["Indicateur", "Valeur"],
-        ["Espèces confirmées", amount(r.cash)],
-        ["Virements confirmés manuellement", amount(r.transfer)],
-        ["Paiements en attente", amount(r.pending)],
-        ["Ventes annulées", amount(r.cancelled)],
+        ["Sma3il Shop · Comptabilité", "Valeur"],
+        ["Ventes en espèces hors dons", amount(r.cash)],
+        ["Ventes par virement hors dons", amount(r.transfer)],
+        ["En attente, dons compris", amount(r.pending)],
+        ["Annulées, dons compris", amount(r.cancelled)],
         ["Chiffre d’affaires confirmé", amount(r.revenue)],
         ["Nombre de transactions", rows.length],
         ...cashDetails,
@@ -222,7 +246,7 @@ function workbook(rows) {
       "Synthèse",
       [42, 36],
       [
-        ["Indicateur", "Valeur"],
+        ["Sma3il Shop · Synthèse", "Valeur"],
         ["Chiffre d’affaires confirmé", amount(r.revenue)],
         ["Ventes confirmées", r.sales],
         ["Panier moyen", amount(r.average)],
@@ -318,12 +342,18 @@ async function prepareFile(type) {
   const excel = type === "xlsx";
   const blob = excel
     ? workbook(data)
-    : new Blob([JSON.stringify({ type, version: 1, data })], {
+    : new Blob([JSON.stringify({
+        app: "Sma3il Shop", type,
+        version: type === "sales" && data.some(s => s.donation) ? 2 : 1,
+        data: type === "sales"
+          ? data.map(s => ({ ...s, donation: s.donation ?? 0, collected: collected(s) }))
+          : data,
+      })], {
         type: "application/json",
       });
   const file = new File(
     [blob],
-    "elan-" +
+    "Sma3il Shop - " +
       (type === "catalog" ? "catalogue" : "ventes") +
       "-" +
       new Date().toISOString().slice(0, 10) +

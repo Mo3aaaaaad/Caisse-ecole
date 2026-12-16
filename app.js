@@ -80,6 +80,14 @@ function closeModal(e) {
   const b = e.target.closest("[data-close]");
   if (b) b.closest(".modal-backdrop").hidden = true;
 }
+function ticketAmount(s) {
+  if (!s.donation) return `<strong>${eur(s.total)}</strong>`;
+  const confirmed = s.payment.status === "confirmed";
+  return `<div class="receipt"><b class="heart">Don : +${eur(s.donation)}</b>
+    <span>Vente : ${eur(s.total)}</span>
+    <strong>${confirmed ? "Total encaissé" : "Total prévu"} : ${eur(due(s))}</strong></div>`;
+}
+
 function renderHistory() {
   all("sales").then((rows) => {
     const q = $("#history-search").value.toLowerCase(),
@@ -98,7 +106,7 @@ function renderHistory() {
       ? rows
           .map(
             (s) =>
-              `<div class="history-row"><div><strong>${s.items.map((i) => `${i.qty}× ${esc(label(i))}`).join(", ")}</strong><small>${new Date(s.timestamp).toLocaleString("fr-BE")} · ${esc(s.seller)}<br>${esc(s.id)}${s.payment.received == null ? "" : `<br>Reçu : ${eur(s.payment.received)} · Rendu : ${eur(s.payment.change)}`}</small></div><span class="badge ${s.payment.type === "cash" ? "cash" : ""}">${method(s.payment.type) + " · " + status(s)}</span><strong>${eur(s.total)}</strong>${s.payment.status === "pending" ? `<button class="secondary" data-resume="${esc(s.id)}">Traiter le paiement</button>` : ""}</div>`,
+              `<div class="history-row"><div><strong>${s.items.map((i) => `${i.qty}× ${esc(label(i))}`).join(", ")}</strong><small>${new Date(s.timestamp).toLocaleString("fr-BE")} · ${esc(s.seller)}<br>${esc(s.id)}${s.payment.received == null ? "" : `<br>Reçu : ${eur(s.payment.received)} · Rendu : ${eur(s.payment.change)}`}</small></div><span class="badge ${s.payment.type === "cash" ? "cash" : ""}">${method(s.payment.type) + " · " + status(s)}</span>${ticketAmount(s)}${s.payment.status === "pending" ? `<button class="secondary" data-resume="${esc(s.id)}">Traiter le paiement</button>` : ""}</div>`,
           )
           .join("")
       : `<div class="empty-state">Aucune vente trouvée.</div>`;
@@ -111,10 +119,26 @@ const status = (s) =>
     confirmed: "Confirmé manuellement",
     cancelled: "Annulé",
   })[s.payment.status];
+function financialSummary(r, admin = false) {
+  const values = [
+    ...(admin ? [["Ventes", eur(r.revenue)], ["Ventes en espèces", eur(r.cash)],
+      ["Ventes par virement", eur(r.transfer)]] : []),
+    ["Dons en espèces", eur(r.cashGifts)],
+    ["Dons par virement", eur(r.transferGifts)],
+    ["Transactions avec don", r.giftCount],
+    ["Don moyen", eur(r.giftAverage)],
+    ["Total des dons", eur(r.donations)],
+    ["Total général encaissé", eur(r.collected)],
+  ];
+  return '<div class="gift-heading heart">Dons et encaissements confirmés</div>' +
+    values.map(([k,v]) => `<div class="breakdown-row"><span>${k}</span><b>${v}</b></div>`).join("");
+}
+
 async function renderStats() {
   const r = report(await all("sales"));
   for (const k of ["revenue", "average", "cash", "transfer"])
     $("#stat-" + k).textContent = eur(r[k]);
+  $("#donation-stats").innerHTML = financialSummary(r);
   $("#stat-sales").textContent = r.sales;
   $("#stat-tender").textContent = "Reçu : " + eur(r.received);
   $("#stat-change").textContent = "Rendu : " + eur(r.change);
@@ -141,6 +165,7 @@ function showCash(visible) {
   $(".pay-options").hidden = visible;
   paymentHeading.textContent = visible ? "Espèces" : methodQuestion;
   cashField.value = "";
+  $("#give-change").checked = false;
   if (visible) {
     $("#qr-error").textContent = "";
     $(".payment-modal").scrollTop = 0;
@@ -148,37 +173,67 @@ function showCash(visible) {
   }
 }
 
+function parseCents(value) {
+  const match = /^(\d{1,9})(?:[,.](\d{1,2}))?$/.exec(value.trim());
+  return match ? Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0")) : null;
+}
+const decimal = cents => Math.floor(cents / 100) + "," + String(cents % 100).padStart(2, "0");
+
 function updateCash() {
   const total = sum(cart);
   const raw = cashField.value.trim();
-  const match = /^(\d{1,9})(?:[,.](\d{1,2}))?$/.exec(raw);
-  const received = match
-    ? Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0"))
-    : null;
-  const change = received === null ? null : received - total;
+  const received = parseCents(raw);
+  const available = received === null ? 0 : received - total;
+  const toggle = $("#give-change");
+  $("#cash-gift").hidden = available <= 0;
+  if (available <= 0) toggle.checked = false;
+  $("#gift-edit").hidden = !toggle.checked;
+  const donation = toggle.checked ? parseCents($("#cash-donation").value) : 0;
+  const invalidGift = toggle.checked && (!donation || donation > available);
+  const change = available - (donation ?? 0);
   $("#cash-total").textContent = eur(total);
-  $("#cash-result").classList.toggle("short", !!raw && (change === null || change < 0));
+  $("#cash-collected").textContent = invalidGift ? "—" : eur(total + donation);
+  $("#cash-result").classList.toggle("short", !!raw && (invalidGift || received === null || change < 0));
   $("#cash-label").textContent = !raw ? "Monnaie à rendre"
-    : change === null ? "Saisissez un montant positif avec deux décimales au maximum."
+    : received === null ? "Saisissez un montant valide."
+    : invalidGift ? "Don autorisé : de 0,01 € à " + eur(available)
     : change < 0 ? "Montant manquant"
     : change === 0 ? "Aucune monnaie à rendre" : "Monnaie à rendre";
-  $("#cash-change").textContent = !raw ? "—" : change ? eur(Math.abs(change)) : "";
-  const valid = total > 0 && change !== null && change >= 0;
+  $("#cash-change").textContent = !raw || invalidGift ? "—" : change ? eur(Math.abs(change)) : "";
+  const valid = total > 0 && received !== null && change >= 0 && !invalidGift;
   $("#confirm-cash").disabled = !valid;
-  return valid ? { received, change } : null;
+  return valid ? { received, change, donation } : null;
 }
 
-cashField.addEventListener("input", updateCash);
+function allChange() {
+  $("#cash-donation").value = decimal(parseCents(cashField.value) - sum(cart));
+  updateCash();
+}
+$("#give-change").onchange = e => e.target.checked ? allChange() : updateCash();
+$("#give-all").onclick = allChange;
+$("#cash-donation").oninput = updateCash;
+function receivedChanged() {
+  // Un nouveau montant reçu demande un nouveau consentement.
+  $("#give-change").checked = false;
+  updateCash();
+}
+cashField.addEventListener("input", receivedChanged);
 $(".cash-keys").addEventListener("click", (event) => {
   const key = event.target.closest("[data-tender]")?.dataset.tender;
   if (!key || busy) return;
-  const cents = key === "exact" ? sum(cart) : Number(key);
-  cashField.value = Math.floor(cents / 100) + "," + String(cents % 100).padStart(2, "0");
-  updateCash();
+  cashField.value = decimal(key === "exact" ? sum(cart) : Number(key));
+  receivedChanged();
 });
 
 function resetTransfer() {
   showCash(false);
+  paymentHeading.classList.remove("heart");
+  $("#bank-gift").hidden = true;
+  $("#bank-custom").hidden = true;
+  $("#bank-donation").value = "";
+  $("#bank-breakdown").textContent = "";
+  $("#confirm-transfer").disabled = false;
+  document.querySelectorAll("[data-gift]").forEach(b => b.removeAttribute("aria-pressed"));
   pending = null;
   const canvas = $("#qr-canvas");
   canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
@@ -193,52 +248,86 @@ function resetTransfer() {
     .forEach((button) => (button.hidden = false));
 }
 
-async function showTransfer(sale) {
+function showTransfer(sale) {
   resetTransfer();
-  const total = sale?.total ?? sum(cart);
   fromHistory = !!sale;
+  openModal("#payment-modal");
+  $(".payment-modal").scrollTop = 0;
+  $(".pay-options").hidden = true;
   if (!sale) {
-    try {
-      const text = EPC.payload(config, total);
-      EPC.draw($("#qr-canvas"), text);
-    } catch (error) {
-      $("#qr-error").textContent =
-        error instanceof Error && error.constructor === Error
-          ? error.message
-          : "Impossible de vérifier le QR bancaire.";
-      return;
-    }
-    sale = snapshot("transfer", "pending");
-    await write("sales", (t) => t.add(sale));
-  } else {
-    $("#qr-canvas").hidden = true;
-    $(".transfer-details").hidden = true;
-    $("#qr-error").textContent =
-      sale.seller +
-      " · " +
-      eur(total) +
-      " · " +
-      sale.id +
-      " — " +
-      sale.items.map((i) => i.qty + "× " + label(i)).join(", ");
+    paymentHeading.textContent = "Souhaitez-vous faire un don ?";
+    paymentHeading.classList.add("heart");
+    $("#bank-gift").hidden = false;
+    $("#bank-breakdown").textContent = "Panier : " + eur(sum(cart));
+    return;
   }
   pending = sale;
-  $("#cancel-payment").hidden = false;
-  openModal("#payment-modal");
-  if (!fromHistory) {
-    $("#qr-amount").textContent = eur(total);
-    $("#qr-beneficiary").textContent = "Bénéficiaire : " + config.beneficiary;
-    $("#qr-iban").textContent =
-      "IBAN : " + config.iban.match(/.{1,4}/g).join(" ");
-  }
-  document
-    .querySelectorAll(".pay-option")
-    .forEach((button) => (button.hidden = true));
-  $("#qr-area").hidden = false;
-  $(".payment-modal").scrollTop = 0;
+  paymentHeading.textContent = "Virement en attente";
+  $("#qr-canvas").hidden = $(".transfer-details").hidden = true;
+  $("#qr-error").textContent = sale.seller + " · " + eur(due(sale)) +
+    (sale.donation ? " dont " + eur(sale.donation) + " de don" : "") +
+    " · " + sale.id + " — " + sale.items.map(i => i.qty + "× " + label(i)).join(", ");
+  $("#qr-area").hidden = $("#cancel-payment").hidden = false;
 }
 
-function snapshot(type, status) {
+// Sérialiser les modifications pour ne créer qu'une seule vente en attente.
+// Ne montrer le QR que si le montant associé est effectivement enregistré.
+let qrQueue = Promise.resolve(), revision = 0;
+function refreshQR(donation) {
+  const request = ++revision;
+  const total = sum(cart);
+  $("#confirm-transfer").disabled = true;
+  $("#qr-canvas").hidden = $(".transfer-details").hidden = true;
+  $("#bank-breakdown").textContent = "Panier : " + eur(total);
+  $("#qr-error").textContent = "";
+  if (donation === null || total + donation > 99999999999) {
+    $("#qr-error").textContent = "Saisissez un don valide ou choisissez Aucun don.";
+    return;
+  }
+  $("#bank-breakdown").textContent += " · Don : " + eur(donation);
+  qrQueue = qrQueue.then(async () => {
+    if (request !== revision) return;
+    const sale = pending ? { ...pending, donation } : snapshot("transfer", "pending", donation);
+    const amount = due(sale);
+    EPC.draw($("#qr-canvas"), EPC.payload(config, amount));
+    await write("sales", (t, run) => {
+      if (!pending) return t.add(sale);
+      const req = t.get(sale.id);
+      req.onsuccess = () => run(() => {
+        check(req.result?.payment.status === "pending", "Vente déjà traitée.");
+        t.put(sale);
+      });
+    });
+    pending = sale;
+    $("#qr-area").hidden = $("#cancel-payment").hidden = false;
+    if (request !== revision) return;
+    $("#qr-amount").textContent = eur(amount);
+    $("#qr-beneficiary").textContent = "Bénéficiaire : " + config.beneficiary;
+    $("#qr-iban").textContent = "IBAN : " + config.iban.match(/.{1,4}/g).join(" ");
+    $("#qr-canvas").hidden = $(".transfer-details").hidden = false;
+    $("#confirm-transfer").disabled = false;
+  }).catch(() => {
+    if (request === revision) $("#qr-error").textContent = "QR indisponible. Vérifiez le montant et le stockage local.";
+  });
+}
+
+$(".gift-keys").onclick = event => {
+  const button = event.target.closest("[data-gift]");
+  if (!button || busy) return;
+  document.querySelectorAll("[data-gift]").forEach(b => b.setAttribute("aria-pressed", b === button));
+  const custom = button.dataset.gift === "custom";
+  $("#bank-custom").hidden = !custom;
+  if (custom) {
+    $("#bank-donation").focus();
+    $("#bank-donation").select();
+    refreshQR(parseCents($("#bank-donation").value) || null);
+  } else refreshQR(Number(button.dataset.gift));
+};
+$("#bank-donation").oninput = e => {
+  if (!busy) refreshQR(parseCents(e.target.value) || null);
+};
+
+function snapshot(type, status, donation = 0) {
   check(cart.length > 0, "Panier vide.");
   return {
     id: uid(),
@@ -246,6 +335,7 @@ function snapshot(type, status) {
     timestamp: Date.now(),
     items: structuredClone(cart),
     total: sum(cart),
+    donation,
     payment: { type, status },
   };
 }
@@ -255,8 +345,9 @@ async function complete(type, state = "confirmed") {
     if (pending || $("#cash-form").hidden) return;
     const tender = updateCash();
     if (!tender) return;
-    const sale = snapshot(type, state);
-    Object.assign(sale.payment, tender);
+    const { donation, received, change } = tender;
+    const sale = snapshot(type, state, donation);
+    Object.assign(sale.payment, { received, change });
     $("#confirm-cash").disabled = true;
     cashField.disabled = true;
     try {
@@ -266,7 +357,8 @@ async function complete(type, state = "confirmed") {
       updateCash();
     }
   } else {
-    if (!pending) return;
+    await qrQueue;
+    if (!pending || (state === "confirmed" && $("#confirm-transfer").disabled)) return;
     const id = pending.id;
     await write("sales", (t, run) => {
       const req = t.get(id);
@@ -395,6 +487,7 @@ document.addEventListener("click", (e) => {
         $("#share").onclick = null;
       }
       if (b.closest("#payment-modal")) {
+        await qrQueue;
         if (pending && !fromHistory) {
           cart = [];
           renderCart();
@@ -426,6 +519,7 @@ document.addEventListener("click", (e) => {
         break;
       case "settings-btn":
         admin();
+        $("#admin-totals").innerHTML = financialSummary(report(await all("sales")), true);
         break;
       case "new-product":
         editProduct();

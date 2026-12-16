@@ -14,19 +14,21 @@
     />
     <meta name="theme-color" content="#f6f7f2" />
     <meta
-      name="description"
-      content="Caisse scolaire hors ligne, sécurisée et pensée pour iPhone."
+      name="apple-mobile-web-app-title" content="Sma3il Shop" />
+    <meta name="application-name" content="Sma3il Shop" />
+    <meta name="description"
+      content="Sma3il Shop · Caisse scolaire hors ligne, sécurisée et pensée pour iPhone."
     />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="styles.css" />
-    <title>Élan — Caisse scolaire</title>
+    <title>Sma3il Shop — Caisse scolaire</title>
   </head>
   <body>
     <main id="activation">
       <section class="modal" aria-labelledby="activation-title">
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true">É</span>
-          <span><b>Élan</b><small>Caisse scolaire</small></span>
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span><b>Sma3il Shop</b><small>Caisse scolaire</small></span>
         </div>
         <p class="eyebrow">Accès vendeur</p>
         <h1 id="activation-title">Activer la caisse</h1>
@@ -46,8 +48,8 @@
     <div id="app" class="app-shell" hidden>
       <header class="topbar">
         <div class="brand">
-          <span class="brand-mark">É</span
-          ><span><b>Élan</b><small>Caisse scolaire</small></span>
+          <span class="brand-mark">S</span
+          ><span><b>Sma3il Shop</b><small>Caisse scolaire</small></span>
         </div>
         <div class="seller-chip" id="seller-chip"></div>
       </header>
@@ -154,6 +156,7 @@
               ><small>confirmés manuellement</small>
             </div>
           </div>
+          <div class="sales-breakdown" id="donation-stats"></div>
           <div class="sales-breakdown">
             <div class="section-label">Articles vendus</div>
             <div id="product-stats"></div>
@@ -174,7 +177,7 @@
       <div class="modal setup-modal">
         <div class="modal-icon">✦</div>
         <p class="eyebrow">Première ouverture</p>
-        <h2>Préparons votre caisse.</h2>
+        <h2>Configurer Sma3il Shop</h2>
         <p class="modal-intro">
           Ces informations restent uniquement sur cet appareil. La configuration
           bancaire sera verrouillée après validation.
@@ -231,6 +234,17 @@
             <button type="button" data-tender="5000">50 €</button>
             <button type="button" data-tender="exact">Montant exact</button>
           </div>
+          <div id="cash-gift" hidden>
+            <label class="gift-toggle">
+              <input type="checkbox" id="give-change" />
+              <span class="heart">Le client souhaite faire un don</span>
+            </label>
+            <div id="gift-edit" hidden>
+              <label>Don (€)<input id="cash-donation" inputmode="decimal" placeholder="0,00" /></label>
+              <button type="button" class="secondary" id="give-all">Donner toute la monnaie</button>
+              <div class="cash-total">Total encaissé <strong id="cash-collected"></strong></div>
+            </div>
+          </div>
           <div id="cash-result" role="status" aria-atomic="true">
             <span id="cash-label"></span><strong id="cash-change"></strong>
           </div>
@@ -238,6 +252,19 @@
             Confirmer le paiement
           </button>
         </form>
+        <div id="bank-gift" hidden>
+          <div class="gift-keys">
+            <button data-gift="0">Aucun don</button>
+            <button data-gift="50">0,50 €</button>
+            <button data-gift="100">1 €</button>
+            <button data-gift="200">2 €</button>
+            <button data-gift="500">5 €</button>
+            <button data-gift="1000">10 €</button>
+            <button data-gift="custom">Montant personnalisé</button>
+          </div>
+          <label hidden id="bank-custom">Don (€)<input id="bank-donation" inputmode="decimal" placeholder="0,00" /></label>
+          <div id="bank-breakdown"></div>
+        </div>
         <div id="qr-error" role="alert"></div>
         <div id="qr-area" hidden>
           <div class="qr-wrap">
@@ -312,6 +339,7 @@
     <div id="admin" class="modal-backdrop" hidden>
       <div class="modal">
         <button class="close-btn" data-close aria-label="Fermer">×</button>
+        <p class="eyebrow">Sma3il Shop</p>
         <h2 id="admin-title">Gestion des produits</h2>
         <p>Configuration bancaire verrouillée</p>
         <button class="primary wide" id="new-product">
@@ -329,6 +357,7 @@
             hidden
           />
         </div>
+        <details id="admin-summary"><summary>Statistiques et dons</summary><div id="admin-totals"></div></details>
         <div id="products"></div>
       </div>
     </div>
