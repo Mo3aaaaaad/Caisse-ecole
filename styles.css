@@ -506,6 +506,29 @@ button {
   display: grid;
   gap: 15px;
 }
+#activation {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: calc(100dvh - env(safe-area-inset-top));
+  padding: 18px 16px max(18px, env(safe-area-inset-bottom));
+}
+#activation .modal {
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  max-height: none;
+}
+#activation .brand { margin-bottom: 32px; }
+#activation-title {
+  font-size: 30px;
+  letter-spacing: -.05em;
+  margin: 0 0 8px;
+}
+#activation .modal-intro { color: #53615b; }
+#activation input { background: var(--paper); height: 52px; }
+#activation-error { color: #903e13; font-size: 14px; margin: 0; }
+#activation-error:empty { display: none; }
 .cash-total {
   display: flex;
   justify-content: space-between;

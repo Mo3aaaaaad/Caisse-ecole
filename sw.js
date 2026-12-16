@@ -1,11 +1,12 @@
 const prefix = "elan-" + self.registration.scope + "-";
-const cacheName = prefix + "v7";
+const cacheName = prefix + "v8";
 const files = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./styles.css",
   "./app.js",
+  "./activation.js",
   "./catalogue.js",
   "./epc.js",
   "./qr-codec.js",

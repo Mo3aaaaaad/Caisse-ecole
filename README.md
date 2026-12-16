@@ -10,7 +10,13 @@ Cette caisse fonctionne hors ligne après le premier chargement. Elle propose 22
 2. Appuyer sur **Partager → Sur l’écran d’accueil**, puis **Ajouter**. Si Safari propose **Ouvrir comme app web**, activer cette option.
 3. Ouvrir l’icône Élan en ligne et laisser les ressources se charger. Configurer la caisse depuis cette icône puis tester la réouverture en mode avion.
 
-## Première configuration
+## Activation et première configuration
+
+À la première ouverture de cette version sur chaque installation, saisir le mot de passe d’activation commun remis séparément par le responsable. Une installation déjà configurée retrouve directement ses données après activation. Sur un nouvel appareil, poursuivre avec la configuration ci-dessous.
+
+L’activation est mémorisée dans IndexedDB sur cet appareil, indépendamment de tout accès administrateur. Elle n’est pas incluse dans les sauvegardes. Une nouvelle installation ou un effacement des données du site peut nécessiter une nouvelle activation. Ne jamais effacer les données pour mettre à jour l’application.
+
+Le contrôle local utilise une empreinte PBKDF2-SHA-256 avec sel aléatoire et 600 000 itérations. Il limite l’accès à l’interface et ne chiffre ni le catalogue public ni les données locales. Il peut être contourné en modifiant le code de l’application. Utiliser une phrase de passe longue et unique.
 
 Sur chaque appareil, saisir le nom du bénéficiaire, son IBAN et un identifiant vendeur distinct. Vérifier les coordonnées avant validation car elles seront verrouillées. Ne jamais les ajouter aux fichiers du dépôt.
 

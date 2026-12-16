@@ -2,48 +2,7 @@ const $ = (s) => document.querySelector(s),
   eur = (c) =>
     (c / 100).toLocaleString("fr-BE", { style: "currency", currency: "EUR" }),
   uid = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
-let db,
-  config,
-  cart = [];
-const openDB = () =>
-  new Promise((res, rej) => {
-    const r = indexedDB.open("elan-caisse", 1);
-    r.onupgradeneeded = () => {
-      r.result.createObjectStore("meta");
-      r.result.createObjectStore("sales", { keyPath: "id" });
-    };
-    r.onsuccess = () => {
-      db = r.result;
-      res();
-    };
-    r.onerror = () => rej(r.error);
-  });
-const get = (store, key) =>
-  new Promise((res, rej) => {
-    const r = db.transaction(store).objectStore(store).get(key);
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
-  });
-
-function write(store, fn) {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, "readwrite");
-    let result, error;
-    tx.oncomplete = () => resolve(result);
-    tx.onabort = () =>
-      reject(error || tx.error || Error("Enregistrement impossible."));
-    const run = (callback) => {
-      try {
-        result = callback();
-      } catch (e) {
-        error = e;
-        tx.abort();
-      }
-    };
-    run(() => fn(tx.objectStore(store), run));
-  });
-}
-const put = (store, val, key) => write(store, (t) => t.put(val, key));
+let config, cart = [];
 function check(ok, message = "Fichier ou données invalides.") {
   if (!ok) throw Error(message);
 }
@@ -367,12 +326,6 @@ async function guard(fn) {
   }
 }
 async function init() {
-  if (window.self !== window.top) return;
-  if ("serviceWorker" in navigator)
-    navigator.serviceWorker
-      .register("./sw.js", { updateViaCache: "none" })
-      .catch(() => toast("Cache hors ligne indisponible."));
-  await openDB();
   config = await get("meta", "config");
   catalog = seed(await get("meta", "catalog"));
   if (config) start();

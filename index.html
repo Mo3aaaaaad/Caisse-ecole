@@ -22,6 +22,27 @@
     <title>Élan — Caisse scolaire</title>
   </head>
   <body>
+    <main id="activation">
+      <section class="modal" aria-labelledby="activation-title">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">É</span>
+          <span><b>Élan</b><small>Caisse scolaire</small></span>
+        </div>
+        <p class="eyebrow">Accès vendeur</p>
+        <h1 id="activation-title">Activer la caisse</h1>
+        <p class="modal-intro">Saisissez le mot de passe d’activation une seule fois sur cet appareil.</p>
+        <form id="activation-form" autocomplete="off">
+          <label>Mot de passe d’activation
+            <input id="activation-password" type="password" required
+              autocomplete="off" autocapitalize="off" autocorrect="off"
+              spellcheck="false" aria-describedby="activation-error" disabled />
+          </label>
+          <p id="activation-error" role="alert"></p>
+          <button type="submit" class="primary wide" disabled>Activer la caisse <span>→</span></button>
+        </form>
+      </section>
+    </main>
+    <template id="private-ui">
     <div id="app" class="app-shell" hidden>
       <header class="topbar">
         <div class="brand">
@@ -395,11 +416,15 @@
       </div>
     </div>
     <div id="toast" class="toast" role="status"></div>
+    </template>
+    <template id="private-scripts">
     <script src="qr-codec.js" integrity="sha384-jqY/eAfn49Ec8uBfI1RIYwqdat7cEMfwP+GbWCZbx4t5EcP04IEj22VYgKFjbKaV"></script>
     <script src="epc.js" integrity="sha384-J2WXhOeaIST9CCeuikb08huzy+QiZ8qLZs7l/KoB5DgM+CuTDiC5QRNOiU8PO7hA"></script>
     <script src="catalogue.js"></script>
     <script src="exports.js"></script>
     <script src="imports.js"></script>
     <script src="app.js"></script>
+    </template>
+    <script src="activation.js"></script>
   </body>
 </html>
