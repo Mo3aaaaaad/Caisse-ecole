@@ -143,12 +143,23 @@ async function renderStats() {
   $("#stat-tender").textContent = "Reçu : " + eur(r.received);
   $("#stat-change").textContent = "Rendu : " + eur(r.change);
   $("#stat-legacy").textContent = r.legacyCash ? r.legacyCash + " sans détail du rendu" : "";
+  // Réunir les variantes et les anciens noms d’un même article.
+  const ranking = new Map();
+  for (const p of r.products) {
+    const key = !p.id || p.id.startsWith("custom-") ? JSON.stringify([p.name, p.category]) : p.id;
+    if (!ranking.has(key)) ranking.set(key, { name: p.name, qty: 0, options: new Map() });
+    const row = ranking.get(key);
+    row.qty += p.qty;
+    for (const [name, count] of p.options)
+      row.options.set(name, (row.options.get(name) || 0) + count);
+  }
   $("#product-stats").innerHTML =
-    r.products
-      .map(
-        (p) =>
-          `<div class="breakdown-row"><span>${esc(p.name)}<small>${esc(p.details)}</small></span><b>${p.qty}</b></div>`,
-      )
+    [...ranking.values()]
+      .sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name, "fr"))
+      .map((p, index) => {
+        const details = [...p.options].map(([name, count]) => count + " × " + esc(name)).join(", ");
+        return `<div class="breakdown-row"><span class="position">${index + 1}.</span><span class="article">${esc(p.name)}<small>${details}</small></span><b>${p.qty}</b></div>`;
+      })
       .join("") ||
     '<div class="empty-state">Les articles vendus apparaîtront ici.</div>';
 }

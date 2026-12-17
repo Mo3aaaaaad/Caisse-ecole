@@ -1,12 +1,12 @@
 :root {
-  --ink: #17231f;
-  --muted: #75817b;
-  --line: #dfe5df;
-  --paper: #f6f7f2;
+  --ink: #291f19;
+  --muted: #796b61;
+  --line: #eae0d7;
+  --paper: #fcf8f4;
   --card: #fff;
-  --green: #1f6b55;
-  --lime: #d9ec9e;
-  --shadow: 0 12px 30px #21352b0d;
+  --orange: #bc4706;
+  --apricot: #ff9449;
+  --shadow: 0 12px 30px #4126120d;
   --radius: 18px;
 }
 * {
@@ -46,7 +46,7 @@ button {
   align-items: center;
   justify-content: space-between;
   padding: 0 clamp(20px, 5vw, 72px);
-  background: #f6f7f2ee;
+  background: #fcf8f4ee;
   backdrop-filter: blur(14px);
   position: sticky;
   top: 0;
@@ -69,7 +69,7 @@ button {
 }
 .brand-mark {
   background: var(--ink);
-  color: var(--lime);
+  color: var(--apricot);
   font-weight: 800;
   font-size: 20px;
   display: grid;
@@ -90,10 +90,10 @@ button {
 }
 .seller-chip {
   gap: 7px;
-  background: #e9eee8;
+  background: #ffebdb;
   padding: 8px 12px;
   border-radius: 999px;
-  color: var(--green);
+  color: var(--orange);
   font-size: 12px;
   font-weight: 700;
 }
@@ -102,7 +102,7 @@ button {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #76b98b;
+  background: #f57723;
 }
 .view {
   display: none;
@@ -118,7 +118,7 @@ button {
   margin-bottom: 32px;
 }
 .eyebrow {
-  color: var(--green);
+  color: var(--orange);
   text-transform: uppercase;
   letter-spacing: 0.13em;
   font-size: 11px;
@@ -152,12 +152,12 @@ button {
 }
 .product-card:hover {
   transform: translateY(-3px);
-  border-color: #b9cbbf;
+  border-color: #ecc6aa;
 }
 .product-art {
   height: 130px;
   border-radius: 13px;
-  background: #e8efe7;
+  background: #ffebdc;
   display: grid;
   place-items: center;
   font-size: 46px;
@@ -171,14 +171,14 @@ button {
   font-size: 15px;
 }
 .product-card small {
-  color: var(--green);
+  color: var(--orange);
   font-weight: 750;
   margin-top: 3px;
 }
 .custom-card {
   width: 100%;
   margin-top: 14px;
-  border: 1px dashed #b6c4b8;
+  border: 1px dashed #e7b994;
   background: transparent;
   border-radius: var(--radius);
   padding: 16px;
@@ -186,11 +186,11 @@ button {
   gap: 13px;
 }
 .custom-card:hover {
-  background: #edf3e8;
+  background: #fff0e3;
 }
 .custom-plus {
   font-size: 25px;
-  color: var(--green);
+  color: var(--orange);
 }
 .custom-card b,
 .custom-card small {
@@ -241,7 +241,7 @@ button {
   gap: 10px;
   align-items: center;
   padding: 11px 0;
-  border-bottom: 1px solid #edf0ec;
+  border-bottom: 1px solid #f3eae2;
 }
 .cart-row b,
 .cart-row small {
@@ -260,7 +260,7 @@ button {
   width: 28px;
   height: 28px;
   border-radius: 9px;
-  background: #edf2eb;
+  background: #fff1e6;
   font-weight: 700;
 }
 .cart-total {
@@ -288,20 +288,20 @@ button {
   transition: 0.2s;
 }
 .primary {
-  background: var(--ink);
+  background: var(--orange);
   color: #fff;
 }
 .primary:hover {
-  background: var(--green);
+  background: var(--orange);
   transform: translateY(-2px);
 }
 .primary span {
   margin-left: 12px;
-  color: var(--lime);
+  color: white;
 }
 .secondary {
-  background: #e8eee7;
-  color: var(--green);
+  background: #ffebdc;
+  color: var(--orange);
 }
 .icon-btn {
   background: transparent;
@@ -331,7 +331,7 @@ button {
   justify-content: center;
   gap: 3px;
   background: none;
-  color: #89948e;
+  color: #89776a;
   font-size: 11px;
   font-weight: 700;
   min-width: 70px;
@@ -341,7 +341,7 @@ button {
   line-height: 20px;
 }
 .nav-item.active {
-  color: var(--green);
+  color: var(--orange);
 }
 .filters {
   gap: 12px;
@@ -400,8 +400,8 @@ button {
   font-size: 11px;
   border-radius: 999px;
   padding: 6px 9px;
-  background: #e9f2e7;
-  color: var(--green);
+  background: #fff0e2;
+  color: var(--orange);
   width: max-content;
 }
 .badge.cash {
@@ -432,7 +432,7 @@ button {
 }
 .stat-card.accent span,
 .stat-card.accent small {
-  color: #b6c8bc;
+  color: #ffd0af;
 }
 .stat-card strong {
   display: block;
@@ -459,12 +459,12 @@ button {
   display: flex;
   justify-content: space-between;
   padding: 12px 0;
-  border-bottom: 1px solid #edf0ec;
+  border-bottom: 1px solid #f3eae2;
 }
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: #17231f8c;
+  background: #291f198c;
   backdrop-filter: blur(8px);
   display: grid;
   place-items: center;
@@ -477,7 +477,7 @@ button {
   border-radius: 24px;
   padding: 30px;
   width: min(100%, 480px);
-  box-shadow: 0 25px 80px #17231f44;
+  box-shadow: 0 25px 80px #291f1944;
 }
 .setup-modal {
   width: min(100%, 520px);
@@ -486,10 +486,10 @@ button {
   width: 42px;
   height: 42px;
   border-radius: 13px;
-  background: var(--lime);
+  background: var(--apricot);
   display: grid;
   place-items: center;
-  color: var(--green);
+  color: var(--orange);
   font-size: 24px;
   margin-bottom: 24px;
 }
@@ -525,7 +525,7 @@ button {
   letter-spacing: -.05em;
   margin: 0 0 8px;
 }
-#activation .modal-intro { color: #53615b; }
+#activation .modal-intro { color: #67594e; }
 #activation input { background: var(--paper); height: 52px; }
 #activation-error { color: #903e13; font-size: 14px; margin: 0; }
 #activation-error:empty { display: none; }
@@ -549,18 +549,18 @@ button {
 .cash-keys button {
   min-height: 46px;
   border-radius: 12px;
-  background: #e8eee7;
-  color: var(--green);
+  background: #ffebdc;
+  color: var(--orange);
   font-weight: 700;
 }
 .cash-keys button:last-child { grid-column: 1 / -1; }
-.cash-keys button:active { background: var(--lime); }
+.cash-keys button:active { background: var(--apricot); }
 #cash-result {
   display: grid;
   align-content: center;
   text-align: center;
-  background: #e8eee7;
-  color: var(--green);
+  background: #ffebdc;
+  color: var(--orange);
   min-height: 86px;
   border-radius: 14px;
   padding: 8px;
@@ -581,7 +581,7 @@ button {
   border-radius: 11px;
   padding: 0 13px;
   background: #fff;
-  outline-color: var(--green);
+  outline-color: var(--orange);
 }
 .form-row {
   gap: 12px;
@@ -612,16 +612,16 @@ button {
   padding: 15px;
 }
 .pay-option:hover {
-  border-color: var(--green);
+  border-color: var(--orange);
 }
 .pay-option span {
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  background: #e8efe7;
+  background: #ffebdc;
   display: grid;
   place-items: center;
-  color: var(--green);
+  color: var(--orange);
   font-size: 22px;
 }
 .pay-option b,
@@ -652,7 +652,7 @@ button {
   font-size: 13px;
 }
 .transfer-details small {
-  color: var(--green);
+  color: var(--orange);
   font-weight: 750;
   margin-top: 5px;
 }
@@ -872,12 +872,12 @@ select,
   border-radius: 22px;
   min-height: 44px;
   background: white;
-  color: var(--green);
+  color: var(--orange);
   font-weight: 650;
   padding: 0 14px;
 }
 #categories [aria-pressed="true"] {
-  background: var(--green);
+  background: var(--orange);
   color: white;
 }
 .product-art {
@@ -911,7 +911,7 @@ select,
 #products small,
 .breakdown-row small {
   display: block;
-  color: var(--green);
+  color: var(--orange);
 }
 .actions {
   margin-top: 12px;
@@ -946,7 +946,7 @@ select,
     bottom: calc(75px + env(safe-area-inset-bottom));
     top: auto;
     padding: 10px 14px;
-    box-shadow: 0 -6px 26px #17231f15;
+    box-shadow: 0 -6px 26px #291f1915;
     max-height: 44dvh;
     overflow: auto;
   }
@@ -1011,25 +1011,25 @@ select,
   width: 1.25em;
   height: 1.25em;
   margin-right: .38em;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23d9ec9e' stroke='%231f6b55' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M12 21 3.6 12.5C-2 6.3 6.1-.6 12 6.3 17.9-.6 26 6.3 20.4 12.5Z'/%3E%3C/svg%3E") center/contain no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ff9449' stroke='%23bc4706' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M12 21 3.6 12.5C-2 6.3 6.1-.6 12 6.3 17.9-.6 26 6.3 20.4 12.5Z'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 .modal .gift-toggle { display:flex; gap:10px; align-items:center; min-height:46px; font-size:14px; cursor:pointer }
-.modal #give-change { width:22px; height:22px; flex:none; margin:0; accent-color:var(--green) }
+.modal #give-change { width:22px; height:22px; flex:none; margin:0; accent-color:var(--orange) }
 #gift-edit { display:grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap:10px; align-items:end }
 #gift-edit .cash-total { grid-column:1/-1; font-size:14px }
 #give-all { font-size:13px; padding:4px 8px; line-height:1.25 }
 #cash-donation, #bank-donation { font-weight:700; font-size:18px }
 .gift-keys { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin:12px 0 }
-.gift-keys button { font-size:14px; min-height:44px; padding:4px; background:#e8eee7; border-radius:12px; color:var(--green); font-weight:650 }
+.gift-keys button { font-size:14px; min-height:44px; padding:4px; background:#ffebdc; border-radius:12px; color:var(--orange); font-weight:650 }
 .gift-keys button:last-child {grid-column:span 2}
 .gift-keys button:first-child {line-height:1.15}
-.gift-keys button[aria-pressed=true] {background:var(--green); color:white}
+.gift-keys button[aria-pressed=true] {background:var(--orange); color:white}
 #bank-breakdown {text-align:center; font-size:14px; margin-top:10px; font-weight:600}
 .payment-modal:has(#bank-gift:not([hidden])) h2 { font-size:22px }
 .receipt {display:grid; gap:3px; font-size:13px}
-.receipt b, .gift-heading {color:var(--green)}
+.receipt b, .gift-heading {color:var(--orange)}
 .receipt strong {font-size:15px}
-#admin-summary summary {cursor:pointer; padding:12px 0; font-weight:700; color:var(--green)}
+#admin-summary summary {cursor:pointer; padding:12px 0; font-weight:700; color:var(--orange)}
 #admin-summary {margin-bottom:10px}
 #admin-totals, #donation-stats {font-variant-numeric:tabular-nums}
 .gift-heading {font-weight:750; font-size:16px}
@@ -1056,3 +1056,9 @@ select,
   #cash-form #cash-result {min-height:70px}
   .history-row .receipt {grid-column:1/-1}
 }
+
+#product-stats .breakdown-row { align-items: center; }
+#product-stats .position { flex: 0 0 26px; color: var(--orange); text-align: center; font-weight: 700; }
+#product-stats .article { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#product-stats b { font-variant-numeric: tabular-nums; }
+.signature { color: var(--muted); font-size: 12px; text-align: center; margin: 18px 0; }
