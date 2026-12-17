@@ -529,6 +529,8 @@ button {
 #activation input { background: var(--paper); height: 52px; }
 #activation-error { color: #903e13; font-size: 14px; margin: 0; }
 #activation-error:empty { display: none; }
+#switch-login { margin-top: 12px; }
+#pair-status { overflow-wrap: anywhere; }
 .cash-total {
   display: flex;
   justify-content: space-between;

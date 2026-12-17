@@ -128,16 +128,25 @@ async function correctSale(id){
 async function devices(){
  const box=byId("device-list"),info=await manage("devices");
  box.replaceChildren();
- const add=document.createElement("button");
- add.className="secondary";add.textContent="Autoriser un vendeur";
- add.onclick=()=>guard(async()=>{
-  const name=prompt("Identifiant vendeur");
-  if(!name)return;
-  const {code}=await manage("invite",{name});
-  prompt("Code privé à transmettre uniquement à "+name,code);
-  await devices();
- });
- box.append(add);
+ const infoLine=document.createElement("small");
+ infoLine.textContent=info.requests.length?"Comparez la référence affichée sur l’iPhone avant de valider.":"Aucune demande. Touchez « Appareils et accès » pour actualiser.";
+ box.append(infoLine);
+ for(const req of info.requests){
+   const label=document.createElement("b");
+   label.textContent=req.name+" · "+req.id;
+   box.append(label);
+   for(const action of ["approve","deny"]){
+     const btn=document.createElement("button");
+     btn.className=action==="approve"?"primary":"secondary";
+     btn.textContent=action==="approve"?"Autoriser ce vendeur":"Refuser";
+     btn.onclick=()=>guard(async()=>{
+       if(action==="approve"&&!confirm("Autoriser "+req.name+" sur l’appareil affichant "+req.id+" ?"))return;
+       await manage(action,req);
+       await devices();
+     });
+     box.append(btn);
+   }
+ }
  for(const d of info.devices.filter(x=>!x.disabled&&x.id!==account.id)){
    const btn=document.createElement("button");
    btn.className="secondary";btn.textContent="Révoquer · "+d.name;
