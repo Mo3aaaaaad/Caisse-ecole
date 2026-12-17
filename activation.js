@@ -68,10 +68,11 @@ async function request(action,data={},token=account?.token) {
   try{
     const r=await fetch(apiRoot+"/"+action,{method:"POST",cache:"no-store",credentials:"omit",redirect:"error",signal:controller.signal,
       headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:JSON.stringify(data)});
-    if(r.status===401 && account){await put("meta",null,"session");location.reload();throw Error("Session expirée.")}
+    if(r.status===401 && account){if(account.role==="seller")await put("meta",true,"seller-locked");await put("meta",null,"session");location.reload();throw Error("Session expirée.")}
     if(!r.ok)throw Object.assign(Error(r.status===429?"Trop de tentatives. Réessayez plus tard.":
-      r.status===409?"Ce pseudo est déjà utilisé. Refusez la demande puis choisissez un autre pseudo.":
-      action==="join"?"Vérifiez votre pseudo ou réessayez plus tard.":"Accès ou opération refusée."),{status:r.status});
+      r.status===409?"Nom déjà utilisé. Ajoutez une initiale.":
+      action==="password"?"Mot de passe incorrect.":
+      action==="connect"?(r.status===400?"Vérifiez votre nom.":"Code incorrect ou délai dépassé. Recommencez."):"Accès ou opération refusée."),{status:r.status});
     return await r.json();
   }finally{clearTimeout(timer)}
 }
@@ -107,75 +108,45 @@ async function request(action,data={},token=account?.token) {
   }
 
   const device=document.getElementById("device-code");
-  const seller=document.getElementById("seller-login");
-  const toggle=document.getElementById("switch-login");
-  const status=document.getElementById("pair-status");
-  const sellerButton=seller.querySelector("button");
-  function choose(admin){
-    seller.hidden=admin;
-    form.hidden=!admin;
-    toggle.textContent=admin?"Accès vendeur":"Accès administrateur";
-    document.getElementById("profile-label").textContent=admin?"Accès administrateur":"Accès vendeur";
-    error.textContent="";
-    input.value="";
+  const name=document.getElementById("nickname");
+  const back=document.getElementById("login-back");
+  let step=null;
+  function showStep(next){
+    step=next;
+    input.value=device.value=name.value="";
+    input.parentElement.hidden=!!step;
+    name.parentElement.hidden=step?.next!=="name";
+    device.parentElement.hidden=step?.next!=="code";
+    back.hidden=!step;
+    button.textContent=step?"Se connecter":"Continuer";
+    enable(true);
+    name.disabled=name.parentElement.hidden;
+    device.disabled=device.parentElement.hidden;
+    input.disabled=!!step;
   }
-  toggle.onclick=()=>choose(form.hidden);
-  async function waitForApproval(ticket){
-    seller.hidden=form.hidden=toggle.hidden=true;
-    status.hidden=false;
-    status.textContent=ticket.name+" · Référence "+ticket.id+" — En attente de validation par l’administrateur. Montre-lui cette référence.";
-    try {
-      const session=await request("pair",{},ticket.token);
-      if(!session.pending){
-        if(session.role!=="seller")throw Error("Profil incorrect.");
-        session.token=ticket.token;
-        await put("meta",session.id,"device");
-        await put("meta",session,"session");
-        await put("meta",null,"pairing");
-        account=session;
-        return unlock();
-      }
-    }catch(e){
-      if(e.status===401){
-        await put("meta",null,"pairing");
-        status.hidden=true;
-        toggle.hidden=false;
-        choose(false);
-        error.textContent="Demande expirée ou refusée. Réessayez avec votre pseudo.";
-        return;
-      }
-      status.textContent+=" Connexion en attente…";
-    }
-    setTimeout(()=>waitForApproval(ticket),5000);
-  }
-  seller.onsubmit=async e=>{
-    e.preventDefault();
-    if(sellerButton.disabled)return;
-    sellerButton.disabled=toggle.disabled=true;
-    error.textContent="";
-    try{
-      const ticket=await request("join",{name:document.getElementById("nickname").value.trim()});
-      await put("meta",ticket,"pairing");
-      await waitForApproval(ticket);
-    }catch(e){error.textContent=e.message}
-    finally{sellerButton.disabled=toggle.disabled=false}
-  };
+  back.onclick=()=>{error.textContent="";showStep(null)};
   form.addEventListener("submit",async e=>{
     e.preventDefault();
     if(button.disabled)return;
-    toggle.disabled=true;
-    enable(false);
+    button.disabled=back.disabled=true;
+    error.textContent="";
     try {
-      const session=await request("login",{code:device.value.trim(),password:input.value});
-      const previous=await get("meta","device");
-      if(previous && previous!==session.id)throw Error("Utilisez le code de cet appareil.");
+      if(!step){
+        const password=input.value;
+        input.value="";
+        showStep(await request("password",{password}));
+        return;
+      }
+      const payload=step.next==="code"?{code:device.value.trim()}:{name:name.value.trim()};
+      const session=await request("connect",payload,step.key);
       await put("meta",session.id,"device");
-      await put("meta",device.value.trim(),"code");
       await put("meta",session,"session");
       account=session;
       await unlock();
-    }catch(err){error.textContent=err.message;enable(true)}
-    finally{input.value="";toggle.disabled=false}
+    }catch(err){
+      showStep(null);
+      error.textContent=err.status?err.message:"Connexion impossible. Vérifiez le réseau et réessayez.";
+    }finally{back.disabled=false}
   });
 
   if ("serviceWorker" in navigator)
@@ -184,22 +155,18 @@ async function request(action,data={},token=account?.token) {
 
   try {
     await openDB();
-    device.value=await get("meta","code")||"";
     const saved=await get("meta","session");
-    if (saved?.expires>Date.now()){account=saved;await unlock();}
-    else if (window.crypto?.subtle) {
-      const paired=await get("meta","device");
-      if(paired&&!device.value){
-        seller.hidden=toggle.hidden=true;
+    const legacyCode=await get("meta","code");
+    if(legacyCode)await put("meta",null,"code");
+    if(await get("meta","pairing"))await put("meta",null,"pairing");
+    if(saved?.expires>Date.now()){account=saved;await unlock();}
+    else if(window.crypto?.subtle){
+      if((await get("meta","device"))&&!legacyCode&&!saved&&await get("meta","seller-locked")){
+        form.hidden=true;
         error.textContent="Accès vendeur révoqué. Contactez l’administrateur.";
         return;
       }
-      enable(true);
-      sellerButton.disabled=toggle.disabled=false;
-      choose(!!device.value);
-      toggle.hidden=!!paired;
-      const ticket=await get("meta","pairing");
-      if(ticket)await waitForApproval(ticket);
+      showStep(null);
     }
     else error.textContent = "Ouvrez la caisse en HTTPS dans Safari.";
   } catch {

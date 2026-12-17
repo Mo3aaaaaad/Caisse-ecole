@@ -7,9 +7,9 @@ La caisse partage les ventes, les statistiques, les produits et les coordonnées
 ## Installer et activer
 
 1. Dans Safari sur iPhone, choisir **Partager → Sur l’écran d’accueil → Ajouter**. Ouvrir depuis l’icône, avec Internet.
-2. Le vendeur saisit seulement son pseudo. Il montre la référence affichée à l’administrateur. La demande reste valide dix minutes.
-3. Sur son appareil, l’administrateur choisit **Accès administrateur** et saisit son code privé et son mot de passe. Sa session dure 24 heures. Dans **Réglages → Administration centrale → Appareils et accès**, il vérifie la référence et autorise le vendeur.
-4. L’iPhone du vendeur se connecte automatiquement et reste associé à son pseudo, sans bouton de déconnexion. L’administrateur peut révoquer l’accès. Ne pas effacer les données du site. Une réinstallation peut nécessiter une nouvelle validation.
+2. Le vendeur saisit le mot de passe commun puis son nom. Si le nom est déjà pris, ajouter une initiale. La connexion est conservée sur cet appareil sans bouton de déconnexion.
+3. L’administrateur saisit son mot de passe puis le code privé de son appareil. Sa session dure 24 heures. Il peut révoquer un accès dans **Réglages → Administration centrale → Appareils et accès**.
+4. Garder le mot de passe commun confidentiel. Toute personne qui le connaît peut inscrire un nouvel appareil. Une révocation s’applique à la session concernée dès la reconnexion.
 
 ## Passage depuis la v13
 

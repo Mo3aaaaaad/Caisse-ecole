@@ -30,23 +30,16 @@
           <span class="brand-mark" aria-hidden="true">S</span>
           <span><b>Sma3il Shop</b><small>Caisse scolaire</small></span>
         </div>
-        <p class="eyebrow" id="profile-label">Accès vendeur</p>
+        <p class="eyebrow">Sma3il Shop</p>
         <h1 id="activation-title">Se connecter</h1>
-        <form id="seller-login" autocomplete="off">
-          <label>Pseudo<input id="nickname" required maxlength="30" placeholder="Ton pseudo" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
-          <button type="submit" class="primary wide" disabled>Se connecter <span>→</span></button>
-        </form>
-        <p class="modal-intro" id="pair-status" role="status" hidden></p>
-        <form id="activation-form" autocomplete="off" hidden>
-          <label>Code de l’appareil<input id="device-code" type="password" required autocomplete="off"></label><label>Mot de passe
-            <input id="activation-password" type="password" required
-              autocomplete="off" autocapitalize="off" autocorrect="off"
-              spellcheck="false" aria-describedby="activation-error" disabled />
-          </label>
-          <button type="submit" class="primary wide" disabled>Activer la caisse <span>→</span></button>
+        <form id="activation-form" autocomplete="off">
+          <label>Mot de passe<input id="activation-password" type="password" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" disabled /></label>
+          <label hidden>Nom du vendeur<input id="nickname" required maxlength="30" placeholder="Ton nom" autocorrect="off" spellcheck="false" disabled /></label>
+          <label hidden>Code privé de l’appareil<input id="device-code" type="password" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" disabled /></label>
+          <button type="submit" class="primary wide" disabled>Continuer</button>
+          <button id="login-back" type="button" class="secondary wide" hidden>Retour</button>
         </form>
         <p id="activation-error" role="alert"></p>
-        <button id="switch-login" type="button" class="secondary wide" disabled>Accès administrateur</button>
       </section>
     </main>
     <template id="private-ui">
