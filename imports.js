@@ -18,6 +18,8 @@ function item(raw) {
     option,
   };
 }
+const undoWindow = 180000;
+
 function sale(raw) {
   const {
     id,
@@ -44,6 +46,18 @@ function sale(raw) {
     check(raw.collected === (status === "confirmed" ? total + donation : 0),
       "Total encaissé incohérent.");
   const payment = { type, status };
+  const { confirmedAt, cancelledAt, cancelledBy } = raw.payment;
+  if (confirmedAt !== undefined) {
+    check(status !== "pending");
+    payment.confirmedAt = integer(confirmedAt, 8640000000000000, timestamp);
+    if (type === "cash") check(confirmedAt === timestamp);
+  }
+  if (cancelledAt !== undefined || cancelledBy !== undefined) {
+    check(status === "cancelled" && (type === "transfer" || confirmedAt !== undefined));
+    payment.cancelledAt = integer(cancelledAt, 8640000000000000, confirmedAt ?? timestamp);
+    payment.cancelledBy = clean(cancelledBy);
+    if (confirmedAt !== undefined) check(cancelledAt - confirmedAt < undoWindow);
+  } else check(status !== "cancelled" || confirmedAt === undefined);
   // Les anciennes ventes en espèces n'ont aucun de ces deux champs.
   if ("received" in raw.payment || "change" in raw.payment) {
     check(type === "cash");
@@ -61,6 +75,16 @@ function sale(raw) {
     payment,
   };
 }
+// Une annulation vérifiée prime uniquement sur sa propre version antérieure.
+function supersedes(cancelled, previous) {
+  const { cancelledAt, cancelledBy, ...payment } = cancelled.payment;
+  if (!cancelledAt || previous.payment.status === "cancelled") return false;
+  if (previous.payment.status === "pending") delete payment.confirmedAt;
+  else if (!payment.confirmedAt) return false;
+  payment.status = previous.payment.status;
+  return JSON.stringify({ ...cancelled, payment }) === JSON.stringify(previous);
+}
+
 function mergeSales(incoming) {
   const rows = incoming.map(sale);
   return write("sales", (t, run) => {
@@ -72,8 +96,14 @@ function mergeSales(incoming) {
           conflicts = [];
         for (const s of rows) {
           if (seen.has(s.id)) {
-            if (JSON.stringify(sale(seen.get(s.id))) !== JSON.stringify(s))
+            const local = sale(seen.get(s.id));
+            if (supersedes(s, local)) {
+              t.put(s);
+              seen.set(s.id, s);
+              added++;
+            } else if (!supersedes(local, s) && JSON.stringify(local) !== JSON.stringify(s)) {
               conflicts.push(s.id);
+            }
           } else {
             t.add(s);
             seen.set(s.id, s);

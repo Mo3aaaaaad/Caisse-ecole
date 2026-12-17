@@ -70,7 +70,10 @@ function show(id) {
     .querySelectorAll(".nav-item")
     .forEach((v) => v.classList.toggle("active", v.dataset.view === id));
   window.scrollTo(0, 0);
-  if (id === "historique") renderHistory();
+  if (id === "historique") {
+    $("#toast").classList.remove("show");
+    renderHistory();
+  } else clearTimeout(undoTimer);
   if (id === "stats") renderStats();
 }
 function openModal(id) {
@@ -82,14 +85,98 @@ function closeModal(e) {
 }
 function ticketAmount(s) {
   if (!s.donation) return `<strong>${eur(s.total)}</strong>`;
-  const confirmed = s.payment.status === "confirmed";
+  const cancelled = s.payment.status === "cancelled";
+  const caption = cancelled ? "Total annulé" :
+    s.payment.status === "confirmed" ? "Total encaissé" : "Total prévu";
   return `<div class="receipt"><b class="heart">Don : +${eur(s.donation)}</b>
     <span>Vente : ${eur(s.total)}</span>
-    <strong>${confirmed ? "Total encaissé" : "Total prévu"} : ${eur(due(s))}</strong></div>`;
+    <strong>${caption} : ${eur(due(s))}</strong></div>`;
+}
+
+const undoDialog = $("#undo-sale");
+let undoTimer;
+
+function undoAvailable(s, now) {
+  const start = s?.payment.confirmedAt;
+  return s?.payment.status === "confirmed" && now >= start && now - start < undoWindow;
+}
+
+function undoControl(s) {
+  if (s.payment.cancelledAt)
+    return `<small class="undo-log">Annulée le ${new Date(s.payment.cancelledAt).toLocaleString("fr-BE")} · ${esc(s.payment.cancelledBy)}</small>`;
+  if (!undoAvailable(s, Date.now())) return "";
+  return `<button class="undo-action" data-undo="${esc(s.id)}" data-until="${s.payment.confirmedAt + undoWindow}">
+    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>
+    Annuler <span></span></button>`;
+}
+
+// Repartir de l'heure absolue, y compris au retour d'une suspension iOS.
+function tickUndo() {
+  clearTimeout(undoTimer);
+  if (document.hidden || !$("#historique-view").classList.contains("active")) return;
+  const now = Date.now();
+  let next = Infinity;
+  for (const button of document.querySelectorAll("[data-undo]")) {
+    const ms = Number(button.dataset.until) - now;
+    if (ms <= 0 || ms > undoWindow) {
+      button.remove();
+      continue;
+    }
+    const seconds = Math.ceil(ms / 1000);
+    button.querySelector("span").textContent =
+      Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    next = Math.min(next, ms - (seconds - 1) * 1000);
+  }
+  if (Number.isFinite(next)) undoTimer = setTimeout(tickUndo, next);
+}
+
+function resumeHistory() {
+  if (!document.hidden && $("#historique-view").classList.contains("active")) renderHistory();
+  else clearTimeout(undoTimer);
+}
+document.addEventListener("visibilitychange", resumeHistory);
+window.addEventListener("pageshow", resumeHistory);
+
+async function askUndo(id) {
+  const s = await get("sales", id);
+  check(undoAvailable(s, Date.now()), "Vente déjà annulée ou délai dépassé.");
+  const amount = eur(due(s));
+  $("#undo-question").textContent = "Voulez-vous vraiment annuler cette vente de " + amount + " ?";
+  $("#undo-notice").textContent = s.payment.type === "cash"
+    ? "Si nécessaire, restituez au client le montant effectivement encaissé, soit " + amount + "."
+    : "Cette annulation ne rembourse pas le virement. Tout remboursement doit être effectué séparément.";
+  undoDialog.dataset.id = id;
+  undoDialog.showModal();
+}
+
+function markCancelled(s, now) {
+  s.payment.status = "cancelled";
+  s.payment.cancelledAt = now;
+  s.payment.cancelledBy = config.seller;
+}
+
+async function confirmUndo() {
+  if (!undoDialog.open) return;
+  const id = undoDialog.dataset.id;
+  undoDialog.close();
+  try {
+    await write("sales", (store, run) => {
+      const req = store.get(id);
+      req.onsuccess = () => run(() => {
+        const now = Date.now();
+        check(undoAvailable(req.result, now), "Vente déjà annulée ou délai dépassé.");
+        markCancelled(req.result, now);
+        store.put(req.result);
+      });
+    });
+    toast("Vente annulée");
+  } finally {
+    await Promise.all([renderHistory(), renderStats()]);
+  }
 }
 
 function renderHistory() {
-  all("sales").then((rows) => {
+  return all("sales").then((rows) => {
     const q = $("#history-search").value.toLowerCase(),
       f = $("#history-filter").value;
     rows = rows
@@ -97,7 +184,7 @@ function renderHistory() {
         (s) =>
           (f === "all" || s.payment.type === f || s.payment.status === f) &&
           (!q ||
-            (s.id + s.seller + s.items.map((i) => label(i)).join(" "))
+            (s.id + s.seller + (s.payment.cancelledBy || "") + s.items.map((i) => label(i)).join(" "))
               .toLowerCase()
               .includes(q)),
       )
@@ -106,10 +193,11 @@ function renderHistory() {
       ? rows
           .map(
             (s) =>
-              `<div class="history-row"><div><strong>${s.items.map((i) => `${i.qty}× ${esc(label(i))}`).join(", ")}</strong><small>${new Date(s.timestamp).toLocaleString("fr-BE")} · ${esc(s.seller)}<br>${esc(s.id)}${s.payment.received == null ? "" : `<br>Reçu : ${eur(s.payment.received)} · Rendu : ${eur(s.payment.change)}`}</small></div><span class="badge ${s.payment.type === "cash" ? "cash" : ""}">${method(s.payment.type) + " · " + status(s)}</span>${ticketAmount(s)}${s.payment.status === "pending" ? `<button class="secondary" data-resume="${esc(s.id)}">Traiter le paiement</button>` : ""}</div>`,
+              `<div class="history-row"><div><strong>${s.items.map((i) => `${i.qty}× ${esc(label(i))}`).join(", ")}</strong><small>${new Date(s.timestamp).toLocaleString("fr-BE")} · ${esc(s.seller)}<br>${esc(s.id)}${s.payment.received == null ? "" : `<br>Reçu : ${eur(s.payment.received)} · Rendu : ${eur(s.payment.change)}`}</small></div><span class="badge ${s.payment.type === "cash" ? "cash" : ""}">${method(s.payment.type) + " · " + status(s)}</span>${ticketAmount(s)}${s.payment.status === "pending" ? `<button class="secondary" data-resume="${esc(s.id)}">Traiter le paiement</button>` : undoControl(s)}</div>`,
           )
           .join("")
       : `<div class="empty-state">Aucune vente trouvée.</div>`;
+    tickUndo();
   });
 }
 const method = (t) => (t === "cash" ? "Espèces" : "Virement");
@@ -117,7 +205,7 @@ const status = (s) =>
   ({
     pending: "En attente",
     confirmed: "Confirmé manuellement",
-    cancelled: "Annulé",
+    cancelled: "Annulée",
   })[s.payment.status];
 function financialSummary(r, admin = false) {
   const values = [
@@ -358,7 +446,7 @@ async function complete(type, state = "confirmed") {
     if (!tender) return;
     const { donation, received, change } = tender;
     const sale = snapshot(type, state, donation);
-    Object.assign(sale.payment, { received, change });
+    Object.assign(sale.payment, { received, change, confirmedAt: sale.timestamp });
     $("#confirm-cash").disabled = true;
     cashField.disabled = true;
     try {
@@ -377,7 +465,10 @@ async function complete(type, state = "confirmed") {
         run(() => {
           const sale = req.result;
           check(sale?.payment.status === "pending", "Vente déjà traitée.");
-          sale.payment.status = state;
+          if (state === "confirmed") {
+            sale.payment.status = state;
+            sale.payment.confirmedAt = Date.now();
+          } else markCancelled(sale, Date.now());
           t.put(sale);
         });
     });
@@ -479,6 +570,9 @@ document.addEventListener("click", (e) => {
   if (!b || (b.type === "submit" && b.form)) return;
   const d = b.dataset;
   guard(async () => {
+    if (d.undo) return askUndo(d.undo);
+    if (b.id === "undo-back") return undoDialog.close();
+    if (b.id === "undo-confirm") return confirmUndo();
     if (d.view) show(d.view);
     if (d.filter !== undefined) {
       filter = d.filter;

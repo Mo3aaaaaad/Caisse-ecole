@@ -171,7 +171,7 @@ function workbook(rows) {
   const sheets = [
     [
       "Historique",
-      [42, 23, 20, 32, 14, 30, 18, 16, 30, 20, 21, 16, 23],
+      [42, 23, 20, 32, 14, 30, 18, 16, 30, 20, 21, 16, 23, 24, 24, 24],
       [
         [
           "Identifiant",
@@ -187,6 +187,9 @@ function workbook(rows) {
           "Monnaie rendue",
           "Don",
           "Total encaissé",
+          "Confirmation",
+          "Annulation",
+          "Annulée par",
         ],
         ...rows.map((s) => [
           s.id,
@@ -204,6 +207,9 @@ function workbook(rows) {
           s.payment.change == null ? "" : amount(s.payment.change),
           amount(s.donation ?? 0),
           amount(collected(s)),
+          s.payment.confirmedAt ? new Date(s.payment.confirmedAt).toLocaleString("fr-BE") : "",
+          s.payment.cancelledAt ? new Date(s.payment.cancelledAt).toLocaleString("fr-BE") : "",
+          s.payment.cancelledBy ?? "",
         ]),
       ],
     ],

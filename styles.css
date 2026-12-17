@@ -1072,3 +1072,28 @@ select,
 #maintenance-info { font-size: 14px; }
 #maintenance-confirm { background: #a42d1b; }
 #maintenance [hidden] { display: none; }
+
+body:has(#historique-view.active) .toast {
+  top: calc(10px + env(safe-area-inset-top));
+  bottom: auto;
+  transition: none;
+}
+.undo-action, .undo-log { grid-column: 1 / -1; justify-self: end; }
+.undo-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--orange);
+  font-size: 13px;
+  font-weight: 600;
+}
+.undo-action span { font-variant-numeric: tabular-nums; }
+.undo-log { overflow-wrap: anywhere; }
+#undo-sale { position: fixed; color: var(--ink); width: min(94%, 420px); }
+#undo-sale::backdrop { background: #291f198c; }
+#undo-sale .actions { margin-bottom: 0; }
