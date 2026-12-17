@@ -1094,6 +1094,9 @@ body:has(#historique-view.active) .toast {
 }
 .undo-action span { font-variant-numeric: tabular-nums; }
 .undo-log { overflow-wrap: anywhere; }
+#sensitive { position:fixed; color:var(--ink); width:min(94%,440px); }
+#sensitive::backdrop {background:#291f198c}
+#device-list { display:grid; gap:8px; }
 #undo-sale { position: fixed; color: var(--ink); width: min(94%, 420px); }
 #undo-sale::backdrop { background: #291f198c; }
 #undo-sale .actions { margin-bottom: 0; }

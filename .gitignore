@@ -1,10 +1,12 @@
 .verify/
+/server/
 *.xlsx
 *.json
 *.zip
 node_modules/
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 *.p12

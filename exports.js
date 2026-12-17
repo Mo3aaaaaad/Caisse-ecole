@@ -171,7 +171,7 @@ function workbook(rows) {
   const sheets = [
     [
       "Historique",
-      [42, 23, 20, 32, 14, 30, 18, 16, 30, 20, 21, 16, 23, 24, 24, 24],
+      [42, 23, 20, 32, 14, 30, 18, 16, 30, 20, 21, 16, 23, 24, 24, 24, 40, 24, 22],
       [
         [
           "Identifiant",
@@ -189,7 +189,7 @@ function workbook(rows) {
           "Total encaissé",
           "Confirmation",
           "Annulation",
-          "Annulée par",
+          "Annulée par", "Identifiant vendeur", "Correction", "Corrigée par",
         ],
         ...rows.map((s) => [
           s.id,
@@ -209,7 +209,7 @@ function workbook(rows) {
           amount(collected(s)),
           s.payment.confirmedAt ? new Date(s.payment.confirmedAt).toLocaleString("fr-BE") : "",
           s.payment.cancelledAt ? new Date(s.payment.cancelledAt).toLocaleString("fr-BE") : "",
-          s.payment.cancelledBy ?? "",
+          s.payment.cancelledBy ?? "",s.sellerId??"",s.correctedAt?new Date(s.correctedAt).toLocaleString("fr-BE"):"",s.correctedBy??"",
         ]),
       ],
     ],

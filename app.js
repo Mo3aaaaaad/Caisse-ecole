@@ -3,19 +3,6 @@ const $ = (s) => document.querySelector(s),
     (c / 100).toLocaleString("fr-BE", { style: "currency", currency: "EUR" }),
   uid = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 let config, cart = [];
-function check(ok, message = "Fichier ou données invalides.") {
-  if (!ok) throw Error(message);
-}
-function clean(s) {
-  check(
-    typeof s === "string" &&
-      s.trim() &&
-      s.length <= 80 &&
-      !/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069\ud800-\udfff]/u.test(s),
-    "Vérifiez les champs de texte.",
-  );
-  return s.trim();
-}
 function money(s) {
   check(/^\d{1,7}([.,]\d{1,2})?$/.test(s), "Prix invalide.");
   const [euros, cents = ""] = s.split(/[.,]/);
@@ -23,7 +10,6 @@ function money(s) {
   check(n > 0, "Prix nul.");
   return n;
 }
-const sum = (items) => items.reduce((a, x) => a + x.qty * x.price, 0);
 const label = (x) => x.name + (x.option ? " + " + x.option : "");
 const all = (store) =>
   new Promise((res, rej) => {
@@ -98,13 +84,14 @@ let undoTimer;
 
 function undoAvailable(s, now) {
   const start = s?.payment.confirmedAt;
-  return s?.payment.status === "confirmed" && now >= start && now - start < undoWindow;
+  return s?.payment.status === "confirmed" && (manager || (owns(s) && now >= start && now - start < undoWindow));
 }
 
 function undoControl(s) {
   if (s.payment.cancelledAt)
     return `<small class="undo-log">Annulée le ${new Date(s.payment.cancelledAt).toLocaleString("fr-BE")} · ${esc(s.payment.cancelledBy)}</small>`;
   if (!undoAvailable(s, Date.now())) return "";
+  if(manager)return `<button class="secondary" data-correct="${esc(s.id)}">Corriger</button><button class="undo-action" data-undo="${esc(s.id)}">Annuler</button>`;
   return `<button class="undo-action" data-undo="${esc(s.id)}" data-until="${s.payment.confirmedAt + undoWindow}">
     <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>
     Annuler <span></span></button>`;
@@ -116,7 +103,7 @@ function tickUndo() {
   if (document.hidden || !$("#historique-view").classList.contains("active")) return;
   const now = Date.now();
   let next = Infinity;
-  for (const button of document.querySelectorAll("[data-undo]")) {
+  for (const button of document.querySelectorAll("[data-undo][data-until]")) {
     const ms = Number(button.dataset.until) - now;
     if (ms <= 0 || ms > undoWindow) {
       button.remove();
@@ -160,6 +147,7 @@ async function confirmUndo() {
   const id = undoDialog.dataset.id;
   undoDialog.close();
   try {
+    if(manager){await manage("cancel",{id});return}
     await write("sales", (store, run) => {
       const req = store.get(id);
       req.onsuccess = () => run(() => {
@@ -177,12 +165,18 @@ async function confirmUndo() {
 
 function renderHistory() {
   return all("sales").then((rows) => {
+    const filter=$("#by-seller"), selected=filter.value;
+    if(manager){
+      filter.replaceChildren(new Option("Tous les vendeurs",""));
+      for(const [id,name] of new Map(rows.map(s=>[s.sellerId,s.seller])))filter.add(new Option(name,id));
+      filter.value=selected;
+    }
     const q = $("#history-search").value.toLowerCase(),
       f = $("#history-filter").value;
     rows = rows
       .filter(
         (s) =>
-          (f === "all" || s.payment.type === f || s.payment.status === f) &&
+          (!selected || s.sellerId===selected) && (f === "all" || s.payment.type === f || s.payment.status === f) &&
           (!q ||
             (s.id + s.seller + (s.payment.cancelledBy || "") + s.items.map((i) => label(i)).join(" "))
               .toLowerCase()
@@ -193,7 +187,7 @@ function renderHistory() {
       ? rows
           .map(
             (s) =>
-              `<div class="history-row"><div><strong>${s.items.map((i) => `${i.qty}× ${esc(label(i))}`).join(", ")}</strong><small>${new Date(s.timestamp).toLocaleString("fr-BE")} · ${esc(s.seller)}<br>${esc(s.id)}${s.payment.received == null ? "" : `<br>Reçu : ${eur(s.payment.received)} · Rendu : ${eur(s.payment.change)}`}</small></div><span class="badge ${s.payment.type === "cash" ? "cash" : ""}">${method(s.payment.type) + " · " + status(s)}</span>${ticketAmount(s)}${s.payment.status === "pending" ? `<button class="secondary" data-resume="${esc(s.id)}">Traiter le paiement</button>` : undoControl(s)}</div>`,
+              `<div class="history-row"><div><strong>${s.items.map((i) => `${i.qty}× ${esc(label(i))}`).join(", ")}</strong><small>${new Date(s.timestamp).toLocaleString("fr-BE")}<br>Vendu par : ${esc(s.seller)}${s.correctedAt?"<br>Corrigée par "+esc(s.correctedBy)+" · "+new Date(s.correctedAt).toLocaleString("fr-BE"):""}<br>${esc(s.id)}${s.payment.received == null ? "" : `<br>Reçu : ${eur(s.payment.received)} · Rendu : ${eur(s.payment.change)}`}</small></div><span class="badge ${s.payment.type === "cash" ? "cash" : ""}">${method(s.payment.type) + " · " + status(s)}</span>${ticketAmount(s)}${s.payment.status === "pending" && (owns(s)||manager) ? `<button class="secondary" data-resume="${esc(s.id)}">Traiter le paiement</button>` : undoControl(s)}</div>`,
           )
           .join("")
       : `<div class="empty-state">Aucune vente trouvée.</div>`;
@@ -431,6 +425,7 @@ function snapshot(type, status, donation = 0) {
   return {
     id: uid(),
     seller: config.seller,
+    sellerId: account.id,
     timestamp: Date.now(),
     items: structuredClone(cart),
     total: sum(cart),
@@ -480,6 +475,7 @@ async function complete(type, state = "confirmed") {
   }
   $("#payment-modal").hidden = true;
   resetTransfer();
+  refreshLocal();
   show(state === "confirmed" ? "caisse" : resume ? "historique" : "caisse");
   toast(
     state === "confirmed"
@@ -520,15 +516,12 @@ async function guard(fn) {
   }
 }
 async function init() {
-  config = await get("meta", "config");
-  catalog = seed(await get("meta", "catalog"));
-  if (config) start();
-  else $("#setup-modal").hidden = false;
+  await connectShop();
 }
 function start() {
   $("#app").hidden = false;
   $("#setup-modal").hidden = true;
-  $("#seller-chip").textContent = config.seller;
+  $("#seller-chip").textContent = account.name;
   renderCatalog();
   renderCart();
 }
@@ -538,18 +531,7 @@ document.addEventListener("submit", (e) => {
   guard(async () => {
     if (form.id === "cash-form") return complete("cash");
     const data = Object.fromEntries(new FormData(form));
-    if (form.id === "setup-form") {
-      const next = {
-        seller: clean(data.seller),
-        beneficiary: clean(data.beneficiary),
-        iban: data.iban.replace(/\s/g, "").toUpperCase(),
-      };
-      EPC.validate(next);
-      await write("meta", (t) => t.add(next, "config"));
-      config = next;
-      form.reset();
-      start();
-    }
+    if (form.id === "setup-form") return bankChange(data);
     if (form.id === "product-form") await submitProduct(form);
     if (form.id === "custom-form") {
       check(Number.isInteger(+data.qty) && +data.qty >= 1);
@@ -570,6 +552,8 @@ document.addEventListener("click", (e) => {
   if (!b || (b.type === "submit" && b.form)) return;
   const d = b.dataset;
   guard(async () => {
+    if(d.correct)return correctSale(d.correct);
+    if((d.export||d.import||d.edit||b.id==="settings-btn")&&!manager)return;
     if (d.undo) return askUndo(d.undo);
     if (b.id === "undo-back") return undoDialog.close();
     if (b.id === "undo-confirm") return confirmUndo();
@@ -601,6 +585,7 @@ document.addEventListener("click", (e) => {
         resetTransfer();
       }
       closeModal(e);
+      if(b.closest("#payment-modal, #admin, #choice")) refreshLocal();
     }
     if (d.edit) editProduct(d.edit);
     if (d.resume) await showTransfer(await get("sales", d.resume));
@@ -623,6 +608,9 @@ document.addEventListener("click", (e) => {
         await complete("transfer", "cancelled");
         break;
       case "settings-btn":
+        catalog=shared.catalog;
+        renderCatalog();
+        $("#admin").dataset.version=shared.version;
         admin();
         $("#admin-totals").innerHTML = financialSummary(report(await all("sales")), true);
         break;

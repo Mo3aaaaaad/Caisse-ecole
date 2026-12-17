@@ -72,3 +72,4 @@ const EPC = (() => {
   }
   return {validate, payload, draw};
 })();
+if(typeof module!=="undefined") module.exports=EPC;

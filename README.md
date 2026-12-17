@@ -1,41 +1,26 @@
 # Sma3il Shop · Caisse scolaire
 
-[Ouvrir la caisse sur iPhone](https://mo3aaaaaad.github.io/Caisse-ecole/)
+[Ouvrir Sma3il Shop](https://mo3aaaaaad.github.io/Caisse-ecole/)
 
-Cette caisse fonctionne hors ligne après le premier chargement. Elle propose 22 produits, des suppléments et des ventes personnalisées. Chaque appareil conserve son catalogue, sa configuration et son historique dans IndexedDB. Aucune synchronisation automatique entre vendeurs.
+La caisse partage les ventes, les statistiques, les produits et les coordonnées de virement via le serveur privé du responsable. Les ventes sont stockées localement puis synchronisées par HTTPS. Le PC doit rester allumé et connecté. La caisse ne vérifie pas les virements et ne déclenche aucun remboursement.
 
-## Installer sur iPhone
+## Installer et activer
 
-1. Ouvrir le lien ci-dessus dans Safari avec une connexion Internet.
-2. Appuyer sur **Partager → Sur l’écran d’accueil**, puis **Ajouter**. Si Safari propose **Ouvrir comme app web**, activer cette option.
-3. Ouvrir l’icône Sma3il Shop en ligne et laisser les ressources se charger. Configurer la caisse depuis cette icône puis tester la réouverture en mode avion.
+1. Dans Safari sur iPhone, choisir **Partager → Sur l’écran d’accueil → Ajouter**. Ouvrir depuis l’icône, avec Internet.
+2. Saisir le code privé de cet appareil et le mot de passe correspondant. La session dure 24 heures. Se connecter avant la vente. Les encaissements restent disponibles hors ligne pendant la session. Vérifier la synchronisation au retour du réseau.
+3. Le propriétaire valide les coordonnées bancaires communes avant la première vente. Il crée ensuite un accès par appareil dans **Réglages → Administration centrale → Appareils et accès**.
 
-## Activation et première configuration
+## Passage depuis la v13
 
-À la première ouverture de cette version sur chaque installation, saisir le mot de passe d’activation commun remis séparément par le responsable. Une installation déjà configurée retrouve directement ses données après activation. Sur un nouvel appareil, poursuivre avec la configuration ci-dessous.
+Conserver la même installation et ne pas effacer les données du site. L’ancienne base reste séparée. Si les coordonnées sont préremplies sur l’appareil administrateur, vérifier le bénéficiaire et l’IBAN avant confirmation.
 
-L’activation est mémorisée dans IndexedDB sur cet appareil, indépendamment de tout accès administrateur. Elle n’est pas incluse dans les sauvegardes. Une nouvelle installation ou un effacement des données du site peut nécessiter une nouvelle activation. Ne jamais effacer les données pour mettre à jour l’application.
+Dans **Historique → Données locales de la v13**, enregistrer les ventes de chaque ancien appareil et transmettre les fichiers au responsable en privé. L’administrateur peut importer directement celles de sa propre installation et comparer le catalogue v13 dans les réglages. Ne pas importer de ventes de test.
 
-Le contrôle local utilise une empreinte PBKDF2-SHA-256 avec sel aléatoire et 600 000 itérations. Il limite l’accès à l’interface et ne chiffre ni le catalogue public ni les données locales. Il peut être contourné en modifiant le code de l’application. Utiliser une phrase de passe longue et unique.
+## Export et restauration
 
-Sur chaque appareil, saisir le nom du bénéficiaire, son IBAN et un identifiant vendeur distinct. Vérifier les coordonnées avant validation car elles seront verrouillées. Ne jamais les ajouter aux fichiers du dépôt.
+Depuis **Historique → Exporter**, l’administrateur peut télécharger ou partager les ventes globales en Excel ou JSON. Attendre la synchronisation de tous les appareils. Utiliser **Importer les ventes JSON** pour fusionner des sauvegardes de confiance. Les identifiants déjà présents sont conservés et les conflits signalés.
 
-Pour les virements, le QR SEPA contient le bénéficiaire, l’IBAN et le montant sans communication. Le vendeur confirme manuellement après avoir consulté la confirmation présentée par le client. La caisse ne vérifie pas la réception des fonds. Les paiements en attente peuvent être traités dans **Historique**.
-
-## Dons facultatifs
-
-En espèces, cocher la case uniquement à la demande du client. Le don proposé correspond à toute la monnaie. Un montant inférieur laisse la différence à rendre. Par virement, choisir « Aucun don » ou un montant avant le scan. Si le don change, scanner uniquement le dernier QR et valider un seul virement.
-
-Le chiffre d’affaires couvre les produits. Le total encaissé additionne ventes et dons confirmés. Les anciens tickets restent valides avec un don nul. Mettre à jour chaque appareil avant de fusionner les fichiers de ventes contenant des dons.
-
-## Sauvegarder et exporter
-
-- Dans **Historique → Exporter**, choisir **Exporter les ventes JSON**, puis **Télécharger** ou **Partager** pour enregistrer une sauvegarde dans Fichiers. Le faire après chaque session sur chaque appareil.
-- Pour restaurer ou regrouper les ventes, choisir **Importer les ventes JSON**. Les doublons sont ignorés et les conflits signalés. La version locale est conservée.
-- Choisir **Exporter en Excel** pour obtenir l’historique, les produits vendus, la comptabilité et la synthèse. Seules les ventes confirmées contribuent au chiffre d’affaires.
-- Pour transférer les produits et photos, utiliser **Réglages → Gestion des produits → Exporter le catalogue JSON**. Sur l’autre appareil, importer ce fichier et vérifier l’aperçu.
-
-Conserver les sauvegardes hors du dépôt. La suppression des données du site ou la perte de l’appareil peut effacer les données locales.
+Les ventes annulées restent traçables. Un vendeur peut annuler ses propres ventes pendant trois minutes. En cas de conflit ou d’annulation reçue hors délai, faire vérifier l’archive de récupération par l’administrateur.
 
 ## Confidentialité
 

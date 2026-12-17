@@ -1,7 +1,7 @@
 let db;
 const openDB = () =>
   new Promise((res, rej) => {
-    const r = indexedDB.open("elan-caisse", 2);
+    const r = indexedDB.open("sma3il-central", 1);
     r.onblocked = () => {
       document.getElementById("activation-error").textContent =
         "Fermez les autres fenêtres de la caisse pour terminer la mise à jour.";
@@ -9,6 +9,7 @@ const openDB = () =>
     r.onupgradeneeded = ({ oldVersion }) => {
       if (oldVersion === 0) {
         r.result.createObjectStore("meta");
+        r.result.createObjectStore("queue",{autoIncrement:true});
         r.result.createObjectStore("sales", { keyPath: "id" });
       }
     };
@@ -29,7 +30,7 @@ const get = (store, key) =>
 
 function write(store, fn) {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, "readwrite");
+    const tx = db.transaction(store==="sales"?["sales","queue","meta"]:store, "readwrite");
     let result, error;
     tx.oncomplete = () => resolve(result);
     tx.onabort = () =>
@@ -42,22 +43,42 @@ function write(store, fn) {
         tx.abort();
       }
     };
-    run(() => fn(tx.objectStore(store), run));
+    const table=tx.objectStore(store);
+    if(store!=="sales") return run(()=>fn(table,run));
+    const read=tx.objectStore("meta").get("state");
+    read.onsuccess=()=>run(()=>{
+      const state=read.result;
+      check(state?.generation && state.generation===shared.generation && account.expires>Date.now(),"Reconnectez la caisse.");
+      function stage(data,create){
+        tx.objectStore("queue").add({id:crypto.randomUUID(),actor:account.id,generation:state.generation,create,data});
+        table[create?"add":"put"](data);
+      }
+      fn({get:key=>table.get(key),add:s=>stage(s,true),put:s=>stage(s,false)},run);
+      tx.addEventListener("complete",()=>setTimeout(syncNow,0));
+    });
   });
 }
 const put = (store, val, key) => write(store, (t) => t.put(val, key));
 
-// Activation locale uniquement. Ce vérificateur est indépendant des rôles administratifs.
+let account;
+const apiRoot="https://desktop-qeh8p23.taila43899.ts.net";
+async function request(action,data={}) {
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),15000);
+  try{
+    const r=await fetch(apiRoot+"/"+action,{method:"POST",cache:"no-store",credentials:"omit",redirect:"error",signal:controller.signal,
+      headers:{"Content-Type":"application/json",...(account?{Authorization:"Bearer "+account.token}:{})},body:JSON.stringify(data)});
+    if(r.status===401 && account){await put("meta",null,"session");location.reload();throw Error("Session expirée.")}
+    if(!r.ok)throw Error(r.status===429?"Trop de tentatives. Réessayez plus tard.":"Accès ou opération refusée.");
+    return await r.json();
+  }finally{clearTimeout(timer)}
+}
 (async function activateDevice() {
   if (window.self !== window.top) return;
   const form = document.getElementById("activation-form");
   const input = document.getElementById("activation-password");
   const button = form.querySelector("button");
   const error = document.getElementById("activation-error");
-  const salt = "E2G+huPE0Iqby/yK3daYeQ==";
-  const expected = "/xEkXziuSorISbQ6xJ2iOmC3wTR+vRjRvBS8P6qxTMo=";
-  const keyName = "device-activation-v1";
-
   function enable(enabled) {
     input.disabled = button.disabled = !enabled;
   }
@@ -83,43 +104,22 @@ const put = (store, val, key) => write(store, (t) => t.put(val, key));
     document.getElementById("activation").remove();
   }
 
-  async function verify(password) {
-    const bytes = new TextEncoder().encode(password.normalize("NFC"));
-    const key = await crypto.subtle.importKey("raw", bytes, "PBKDF2", false, ["deriveBits"]);
-    bytes.fill(0);
-    const bits = await crypto.subtle.deriveBits({
-      name: "PBKDF2",
-      salt: Uint8Array.from(atob(salt), c => c.charCodeAt(0)),
-      iterations: 600000,
-      hash: "SHA-256",
-    }, key, 256);
-    const digest = new Uint8Array(bits);
-    const target = atob(expected);
-    let diff = target.length ^ digest.length;
-    for (let i = 0; i < digest.length; i++) diff |= digest[i] ^ target.charCodeAt(i);
-    digest.fill(0);
-    return diff === 0;
-  }
-
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (button.disabled || !input.value) return;
+  const device=document.getElementById("device-code");
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(button.disabled)return;
     enable(false);
-    error.textContent = "";
     try {
-      const result = verify(input.value);
-      input.value = "";
-      if (!(await result)) {
-        error.textContent = "Mot de passe incorrect. Réessayez.";
-        enable(true);
-        input.focus();
-        return;
-      }
-      await put("meta", true, keyName);
+      const session=await request("login",{code:device.value.trim(),password:input.value});
+      const previous=await get("meta","device");
+      if(previous && previous!==session.id)throw Error("Utilisez le code de cet appareil.");
+      await put("meta",session.id,"device");
+      await put("meta",device.value.trim(),"code");
+      await put("meta",session,"session");
+      account=session;
       await unlock();
-    } catch {
-      error.textContent = "Activation impossible. Vérifiez le stockage local et relancez la caisse.";
-    }
+    }catch(err){error.textContent=err.message;enable(true)}
+    finally{input.value=""}
   });
 
   if ("serviceWorker" in navigator)
@@ -128,7 +128,9 @@ const put = (store, val, key) => write(store, (t) => t.put(val, key));
 
   try {
     await openDB();
-    if ((await get("meta", keyName)) === true) await unlock();
+    device.value=await get("meta","code")||"";
+    const saved=await get("meta","session");
+    if (saved?.expires>Date.now()){account=saved;await unlock();}
     else if (window.crypto?.subtle) enable(true);
     else error.textContent = "Ouvrez la caisse en HTTPS dans Safari.";
   } catch {

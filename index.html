@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src https://desktop-qeh8p23.taila43899.ts.net; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -32,9 +32,9 @@
         </div>
         <p class="eyebrow">Accès vendeur</p>
         <h1 id="activation-title">Activer la caisse</h1>
-        <p class="modal-intro">Saisissez le mot de passe d’activation une seule fois sur cet appareil.</p>
+        <p class="modal-intro">Utilisez le code de l’appareil et votre mot de passe.</p>
         <form id="activation-form" autocomplete="off">
-          <label>Mot de passe d’activation
+          <label>Code de l’appareil<input id="device-code" type="password" required autocomplete="off"></label><label>Mot de passe
             <input id="activation-password" type="password" required
               autocomplete="off" autocapitalize="off" autocorrect="off"
               spellcheck="false" aria-describedby="activation-error" disabled />
@@ -112,7 +112,7 @@
               ><input
                 id="history-search"
                 placeholder="Rechercher une vente…" /></label
-            ><select id="history-filter">
+            ><select id="by-seller" hidden aria-label="Vendeur"></select><select id="history-filter">
               <option value="all">Tous les paiements</option>
               <option value="cash">Espèces</option>
               <option value="transfer">Virements</option>
@@ -121,6 +121,14 @@
               <option value="cancelled">Annulé</option>
             </select>
           </div>
+          <details id="legacy" hidden>
+            <summary>Données locales de la v13</summary>
+            <p class="modal-intro" id="legacy-info"></p>
+            <div class="actions">
+              <button class="secondary" id="legacy-download">Sauvegarder les anciennes ventes</button>
+              <button class="secondary" id="legacy-import" hidden>Importer ces ventes sur le serveur</button>
+            </div>
+          </details>
           <div id="history-list" class="history-list"></div>
         </section>
         <section id="stats-view" class="view">
@@ -175,13 +183,12 @@
       </nav>
     </div>
     <div id="setup-modal" hidden class="modal-backdrop">
-      <div class="modal setup-modal">
+      <div class="modal setup-modal"><button id="bank-back" class="close-btn" hidden aria-label="Retour">×</button>
         <div class="modal-icon">✦</div>
         <p class="eyebrow">Première ouverture</p>
-        <h2>Configurer Sma3il Shop</h2>
+        <h2>Coordonnées communes</h2>
         <p class="modal-intro">
-          Ces informations restent uniquement sur cet appareil. La configuration
-          bancaire sera verrouillée après validation.
+          La modification s’appliquera à tous les appareils.
         </p>
         <form id="setup-form" autocomplete="off" spellcheck="false" autocorrect="off">
           <label
@@ -197,14 +204,8 @@
               maxlength="34"
               placeholder="BE…"
               autocapitalize="characters" /></label
-          ><label
-            >Identifiant vendeur<input
-              name="seller"
-              required
-              maxlength="30"
-              placeholder="Ex. Vendeur 1" /></label
-          ><button class="primary wide" type="submit">
-            Ouvrir la caisse <span>→</span>
+          ><label>Mot de passe administrateur<input name="password" type="password" required /></label><button class="primary wide" type="submit">
+            Confirmer la modification
           </button>
         </form>
       </div>
@@ -342,7 +343,16 @@
         <button class="close-btn" data-close aria-label="Fermer">×</button>
         <p class="eyebrow">Sma3il Shop</p>
         <h2 id="admin-title">Gestion des produits</h2>
-        <p>Configuration bancaire verrouillée</p>
+        <details><summary>Administration centrale</summary>
+          <div class="actions">
+            <button class="secondary" id="bank-edit">Coordonnées bancaires</button>
+            <button class="secondary" id="legacy-catalog" hidden>Comparer le catalogue local v13</button>
+            <button class="secondary" id="access">Appareils et accès</button>
+            <div id="device-list"></div>
+            <button class="secondary" id="archive">Archive de récupération</button>
+            <button class="secondary" id="reset-all">Réinitialiser tous les historiques</button>
+          </div>
+        </details>
         <button class="primary wide" id="new-product">
           Ajouter un produit
         </button>
@@ -453,36 +463,26 @@
         <button id="undo-confirm" class="primary">Confirmer l’annulation</button>
       </div>
     </dialog>
-    <dialog id="maintenance" class="modal" aria-labelledby="maintenance-title">
-      <fieldset>
-        <button id="maintenance-close" class="close-btn" aria-label="Fermer">×</button>
-        <h2 id="maintenance-title">Maintenance propriétaire</h2>
-        <label>Code de cette installation
-          <input id="maintenance-id" readonly spellcheck="false" />
-        </label>
-        <label>Autorisation signée
-          <input id="maintenance-auth" type="file" accept=".json,application/json" />
-        </label>
-        <p id="maintenance-info" role="status"></p>
-        <div id="maintenance-save" hidden>
-          <a id="maintenance-download" class="primary wide">Sauvegarder les ventes</a>
-          <label>Vérifier la sauvegarde enregistrée
-            <input id="maintenance-copy" type="file" accept=".json,application/json" />
-          </label>
-        </div>
-        <button id="maintenance-confirm" class="primary wide" hidden>Effacer l’historique de cet appareil</button>
-      </fieldset>
+
+    <dialog id="sensitive" class="modal">
+      <h2>Réinitialiser tous les historiques</h2>
+      <p>Attention, toutes les ventes et tous les dons seront retirés sur tous les appareils après sauvegarde.</p>
+      <label>Mot de passe administrateur<input type="password" autocomplete="off" id="admin-pass"></label>
+      <label>Saisissez RESET<input id="reset-word" autocomplete="off"></label>
+      <div class="actions"><button id="reset-back" class="secondary">Retour</button><button id="reset-ok" class="primary">Confirmer</button></div>
     </dialog>
     <div id="toast" class="toast" role="status"></div>
     </template>
     <template id="private-scripts">
     <script src="qr-codec.js" integrity="sha384-jqY/eAfn49Ec8uBfI1RIYwqdat7cEMfwP+GbWCZbx4t5EcP04IEj22VYgKFjbKaV"></script>
-    <script src="epc.js" integrity="sha384-J2WXhOeaIST9CCeuikb08huzy+QiZ8qLZs7l/KoB5DgM+CuTDiC5QRNOiU8PO7hA"></script>
+    <script src="epc.js" integrity="sha384-pvE7e6X4ENDhkJii4BcPIqzQBqV3YzOQokhNSweil0kiP73K4ZrArGEmWBFvo/qn"></script>
+    <script src="rules.js"></script>
     <script src="catalogue.js"></script>
     <script src="exports.js"></script>
     <script src="imports.js"></script>
+    <script src="central.js"></script>
     <script src="app.js"></script>
-    <script src="maintenance.js"></script>
+
     </template>
     <script src="activation.js"></script>
   </body>

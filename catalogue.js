@@ -153,7 +153,8 @@ function resizedPhoto(img) {
   return canvas.toDataURL("image/jpeg", 0.82);
 }
 async function saveCatalog(next) {
-  await put("meta", next, "catalog");
+  await manage("catalog",{catalog:next,version:+$("#admin").dataset.version});
+  $("#admin").dataset.version=shared.version;
   catalog = next;
   renderCatalog();
   admin();
@@ -182,3 +183,4 @@ async function submitProduct(form) {
   await saveCatalog(next);
   $("#editor").hidden = true;
 }
+if(typeof module!=="undefined") module.exports=seed;
