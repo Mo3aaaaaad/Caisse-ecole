@@ -445,6 +445,26 @@
         <button class="primary wide" id="apply">Confirmer l’importation</button>
       </div>
     </div>
+    <dialog id="maintenance" class="modal" aria-labelledby="maintenance-title">
+      <fieldset>
+        <button id="maintenance-close" class="close-btn" aria-label="Fermer">×</button>
+        <h2 id="maintenance-title">Maintenance propriétaire</h2>
+        <label>Code de cette installation
+          <input id="maintenance-id" readonly spellcheck="false" />
+        </label>
+        <label>Autorisation signée
+          <input id="maintenance-auth" type="file" accept=".json,application/json" />
+        </label>
+        <p id="maintenance-info" role="status"></p>
+        <div id="maintenance-save" hidden>
+          <a id="maintenance-download" class="primary wide">Sauvegarder les ventes</a>
+          <label>Vérifier la sauvegarde enregistrée
+            <input id="maintenance-copy" type="file" accept=".json,application/json" />
+          </label>
+        </div>
+        <button id="maintenance-confirm" class="primary wide" hidden>Effacer l’historique de cet appareil</button>
+      </fieldset>
+    </dialog>
     <div id="toast" class="toast" role="status"></div>
     </template>
     <template id="private-scripts">
@@ -454,6 +474,7 @@
     <script src="exports.js"></script>
     <script src="imports.js"></script>
     <script src="app.js"></script>
+    <script src="maintenance.js"></script>
     </template>
     <script src="activation.js"></script>
   </body>

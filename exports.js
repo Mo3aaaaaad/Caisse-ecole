@@ -333,6 +333,14 @@ function workbook(rows) {
   ]);
 }
 
+function salesBackup(data) {
+  return new Blob([JSON.stringify({
+    app: "Sma3il Shop", type: "sales",
+    version: data.some(s => s.donation) ? 2 : 1,
+    data: data.map(s => ({ ...s, donation: s.donation ?? 0, collected: collected(s) })),
+  })], { type: "application/json" });
+}
+
 async function prepareFile(type) {
   const data =
     type === "catalog"
@@ -343,15 +351,9 @@ async function prepareFile(type) {
   const excel = type === "xlsx";
   const blob = excel
     ? workbook(data)
-    : new Blob([JSON.stringify({
-        app: "Sma3il Shop", type,
-        version: type === "sales" && data.some(s => s.donation) ? 2 : 1,
-        data: type === "sales"
-          ? data.map(s => ({ ...s, donation: s.donation ?? 0, collected: collected(s) }))
-          : data,
-      })], {
-        type: "application/json",
-      });
+    : type === "sales" ? salesBackup(data)
+    : new Blob([JSON.stringify({app: "Sma3il Shop", type, version: 1, data})],
+        { type: "application/json" });
   const file = new File(
     [blob],
     "Sma3il Shop - " +

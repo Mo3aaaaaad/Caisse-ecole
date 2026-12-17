@@ -1062,3 +1062,13 @@ select,
 #product-stats .article { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #product-stats b { font-variant-numeric: tabular-nums; }
 .signature { color: var(--muted); font-size: 12px; text-align: center; margin: 18px 0; }
+
+.topbar .brand-mark { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#maintenance { position: fixed; color: var(--ink); width: min(94%, 460px); }
+#maintenance::backdrop { background: #291f198c; }
+#maintenance fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+#maintenance label { display: block; margin-top: 16px; }
+#maintenance input { max-width: 100%; }
+#maintenance-info { font-size: 14px; }
+#maintenance-confirm { background: #a42d1b; }
+#maintenance [hidden] { display: none; }
