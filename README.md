@@ -7,9 +7,9 @@ La caisse partage les ventes, les statistiques, les produits et les coordonnées
 ## Installer et activer
 
 1. Dans Safari sur iPhone, choisir **Partager → Sur l’écran d’accueil → Ajouter**. Ouvrir depuis l’icône, avec Internet.
-2. Le vendeur saisit le mot de passe commun puis son nom. Si le nom est déjà pris, ajouter une initiale. La connexion est conservée sur cet appareil sans bouton de déconnexion.
-3. L’administrateur saisit son mot de passe puis le code privé de son appareil. Sa session dure 24 heures. Il peut révoquer un accès dans **Réglages → Administration centrale → Appareils et accès**.
-4. Garder le mot de passe commun confidentiel. Toute personne qui le connaît peut inscrire un nouvel appareil. Une révocation s’applique à la session concernée dès la reconnexion.
+2. Le vendeur saisit le mot de passe commun puis son nom. Réutiliser le même nom sur plusieurs appareils ouvre le même profil sans déconnecter les autres appareils. Deux vendeurs différents doivent choisir des noms distincts.
+3. L’administrateur saisit son mot de passe puis son code privé. Plusieurs sessions peuvent coexister, chacune pendant 24 heures.
+4. Garder le mot de passe commun confidentiel. Toute personne qui le connaît peut reprendre un profil vendeur en saisissant son nom et agir sur ses ventes. Dans **Réglages → Administration centrale → Appareils et accès**, le bannissement suspend le profil sur tous ses appareils dès leur prochaine synchronisation. La révocation ferme toutes ses sessions mais permet une nouvelle inscription.
 
 ## Passage depuis la v13
 

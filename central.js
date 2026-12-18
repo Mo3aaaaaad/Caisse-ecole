@@ -149,7 +149,7 @@ async function devices(){
      action.className=banned?"primary":"secondary";
      action.textContent=(banned?"Débannir · ":"Bannir · ")+d.name;
      action.onclick=()=>guard(async()=>{
-       if(!confirm((banned?"Rétablir l’accès de ":"Suspendre l’accès de ")+d.name+" ?"))return;
+       if(!confirm((banned?"Rétablir l’accès de ":"Suspendre l’accès de ")+d.name+" sur tous ses appareils ?"))return;
        await manage(banned?"unban":"ban",{id:d.id});
        await devices();
      });
@@ -158,7 +158,7 @@ async function devices(){
    }
    const btn=document.createElement("button");
    btn.className="secondary";btn.textContent="Révoquer · "+d.name;
-   btn.onclick=()=>guard(async()=>{if(confirm(btn.textContent+" ?")){await manage("revoke",{id:d.id});await devices()}});
+   btn.onclick=()=>guard(async()=>{if(confirm("Révoquer toutes les sessions de "+d.name+" sur tous ses appareils ?")){await manage("revoke",{id:d.id});await devices()}});
    box.append(btn);
  }
  byId("archive").textContent="Archive de récupération ("+info.recovery+")";
