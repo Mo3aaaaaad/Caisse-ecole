@@ -1,6 +1,6 @@
 // Conserver la portée historique pour remplacer les caches des installations existantes.
 const prefix = "elan-" + self.registration.scope + "-";
-const cacheName = prefix + "central-v7";
+const cacheName = prefix + "central-v8";
 const files = [
   "./",
   "./index.html",
