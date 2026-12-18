@@ -553,7 +553,9 @@ document.addEventListener("click", (e) => {
   const d = b.dataset;
   guard(async () => {
     if(d.correct)return correctSale(d.correct);
-    if((d.export||d.import||d.edit||b.id==="settings-btn")&&!manager)return;
+    if(!manager && (d.export||d.import||b.closest("#admin, #editor")||b.id==="settings-btn"))return;
+    if (d.move) return moveProduct(d.move, Number(d.step));
+    if (b.id==="remove-product") return removeProduct();
     if (d.undo) return askUndo(d.undo);
     if (b.id === "undo-back") return undoDialog.close();
     if (b.id === "undo-confirm") return confirmUndo();

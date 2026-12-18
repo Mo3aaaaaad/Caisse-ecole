@@ -3,7 +3,7 @@ const official = [
   ["crepe", "Crêpe", 100, 0, 50],
   ["pancake", "Pancake", 100, 0, 50],
   ["pop", "Cake pop", 150, 0],
-  ["tiramisu", "Tiramisu", 300, 0],
+  ["59e914fa-b602-45b8-bb1d-81b199b9b795", "Profiteroles", 200, 0],
   ["brownies", "Brownies (2 pièces)", 400, 0],
   ["cookies", "Cookies", 350, 0],
   ["bonbons", "Bonbons", 200, 0],
@@ -47,7 +47,8 @@ let catalog,
   editing;
 const imageFor = (p) =>
   (typeof p.photo === "string" && p.photo.startsWith("data:image/jpeg;base64,") && p.photo) ||
-  (official.some((i) => i.id === p.id)
+  (p.id === "59e914fa-b602-45b8-bb1d-81b199b9b795" ? "images/profiteroles.svg" :
+   p.id === "tiramisu" || official.some((i) => i.id === p.id)
     ? "images/" + p.id + ".webp"
     : "icon-192.png");
 function renderCatalog() {
@@ -95,16 +96,41 @@ function pick(p, extra) {
   });
 }
 function admin() {
-  $("#products").innerHTML = catalog.products
-    .map(
-      (p) =>
-        `<button data-edit="${esc(p.id)}"><span>${esc(p.name)}<small>${esc(p.category)} · ${{ active: "Disponible", off: "Rupture", archived: "Archivé" }[p.state]}</small></span>${eur(p.price)}</button>`,
-    )
-    .join("");
+  if (!manager) return;
+  const active = catalog.products.filter(p => p.state !== "archived");
+  const archived = catalog.products.filter(p => p.state === "archived");
+  const edit = p => `<button data-edit="${esc(p.id)}"><span>${esc(p.name)}<small>${esc(p.category)} · ${{active:"Disponible",off:"Rupture",archived:"Archivé"}[p.state]}</small></span>${eur(p.price)}</button>`;
+  const arrow = (p, step, disabled) => `<button data-move="${esc(p.id)}" data-step="${step}" aria-label="${step < 0 ? "Monter" : "Descendre"} ${esc(p.name)}" ${disabled ? "disabled" : ""}>${step < 0 ? "↑" : "↓"}</button>`;
+  $("#products").innerHTML = active.map((p,i) =>
+    `<div class="product-order">${edit(p)}${arrow(p,-1,i===0)}${arrow(p,1,i===active.length-1)}</div>`
+  ).join("") + (archived.length ? `<details><summary>Produits archivés (${archived.length})</summary>${archived.map(edit).join("")}</details>` : "");
   openModal("#admin");
 }
+async function moveProduct(id, step) {
+  if (!manager || Math.abs(step)!==1) return;
+  const next = structuredClone(catalog);
+  const list = next.products;
+  const i = list.findIndex(p => p.id===id && p.state!=="archived");
+  if (i<0) return;
+  let j = i+step;
+  while (list[j]?.state==="archived") j+=step;
+  if (!list[j]) return;
+  [list[i],list[j]]=[list[j],list[i]];
+  await saveCatalog(next);
+  Array.from($("#products").querySelectorAll("[data-edit]")).find(b => b.dataset.edit===id)?.scrollIntoView({block:"nearest"});
+}
+async function removeProduct() {
+  if (!manager || !editing || editing.state==="archived") return;
+  if (!confirm("Supprimer « "+editing.name+" » de la caisse sur tous les appareils ? Les ventes seront conservées et le produit pourra être restauré.")) return;
+  const next = structuredClone(catalog);
+  next.products.find(p => p.id===editing.id).state="archived";
+  await saveCatalog(next);
+  $("#editor").hidden=true;
+}
 function editProduct(id) {
+  if (!manager) return;
   editing = catalog.products.find((x) => x.id === id);
+  $("#remove-product").hidden = !editing || editing.state==="archived";
   const form = $("#product-form"),
     f = form.elements;
   form.reset();

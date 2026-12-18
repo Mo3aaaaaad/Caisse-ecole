@@ -908,6 +908,12 @@ select,
   text-align: left;
   padding: 10px;
 }
+.product-order {display:grid;grid-template-columns:minmax(0,1fr) 44px 44px}
+#products [data-edit] span {overflow-wrap:anywhere;min-width:0}
+#products [data-move] {justify-content:center;color:var(--orange);font-size:22px;padding:0}
+#products [data-move]:disabled {opacity:.3}
+#products summary {padding:16px 0;color:var(--orange);cursor:pointer}
+#remove-product {color:#a32216}
 #products small,
 .breakdown-row small {
   display: block;

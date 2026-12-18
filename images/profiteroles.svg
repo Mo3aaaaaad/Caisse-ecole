@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 220 147" width="440" height="294">
+<rect width="220" height="147" fill="#f3e2ca"/>
+<defs>
+ <g id="chou">
+  <ellipse cx="0" cy="0" rx="33" ry="15" fill="#ad5322"/>
+  <ellipse cy="-4" rx="33" ry="14" fill="#e49840"/>
+  <path fill="#fff5ce" d="M-31-9Q-36-16-26-18H27Q36-15 30-8Q30-2 22-3Q16 3 8 0Q0 5-7 1Q-15 4-21-2Q-31-1-31-9"/>
+  <path fill="#d77b2d" d="M-34-17Q-30-42 0-42Q31-42 34-17C34 2-34 2-34-17"/>
+  <path fill="#f2b854" d="M-34-18Q-31-42 0-42Q29-42 32-19C27-6-28-3-34-18"/>
+  <path fill="#642e1c" d="M-32-23Q-26-44 1-44Q24-44 32-24Q34-18 25-18V-8Q21-2 18-8V-16L9-15V-11Q6-6 3-11V-15Q-10-13-15-19Q-20-15-23-20Q-34-17-32-23"/>
+  <path fill="#8e4b2b" d="M-30-26Q-20-45 3-44Q22-42 26-31Q29-24 13-25Q5-18-8-23Q-28-20-30-26"/>
+  <path stroke="#bd7541" stroke-width="3" stroke-linecap="round" fill="none" d="M-19-30Q-16-34-10-35M-5-36h2"/>
+ </g>
+</defs>
+<ellipse cx="110" cy="114" rx="80" ry="21" fill="#ead5bb"/>
+<ellipse cx="110" cy="110" rx="81" ry="23" fill="#f8f6ed"/>
+<ellipse cx="110" cy="105" rx="78" ry="22" fill="#fffdf3"/>
+<ellipse cx="110" cy="105" rx="61" ry="16" fill="#ecddbf"/>
+<use xlink:href="#chou" x="110" y="65"/>
+<use xlink:href="#chou" x="78" y="98"/>
+<use xlink:href="#chou" x="143" y="101"/>
+</svg>
