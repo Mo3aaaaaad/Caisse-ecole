@@ -59,6 +59,11 @@ async function poll(){
    const previous=shared;
    const ops=await queueBatch();
    const r=await request("sync",{ops,cursor:previous.cursor||0,version:previous.version,generation:previous.generation});
+   if(r.name && r.name!==account.name){
+     account.name=r.name;
+     if(config)config.seller=r.name;
+     await put("meta",account,"session");
+   }
    if(previous.generation && previous.generation!==r.generation && !byId("payment-modal").hidden){
      byId("seller-chip").textContent=account.name+" · Réinitialisation en attente";
      return;
@@ -128,8 +133,22 @@ async function correctSale(id){
 async function devices(){
  const box=byId("device-list"),info=await manage("devices");
  box.replaceChildren();
- if(!info.devices.some(d=>!d.disabled&&d.id!==account.id))box.textContent="Aucun autre appareil actif.";
- for(const d of info.devices.filter(x=>!x.disabled&&x.id!==account.id)){
+ const profiles=info.devices.filter(x=>x.disabled!==1&&x.id!==account.id);
+ if(!profiles.length)box.textContent="Aucun autre appareil actif.";
+ for(const d of profiles){
+   if(d.role==="seller"){
+     const banned=d.disabled===2;
+     const action=document.createElement("button");
+     action.className=banned?"primary":"secondary";
+     action.textContent=(banned?"Débannir · ":"Bannir · ")+d.name;
+     action.onclick=()=>guard(async()=>{
+       if(!confirm((banned?"Rétablir l’accès de ":"Suspendre l’accès de ")+d.name+" ?"))return;
+       await manage(banned?"unban":"ban",{id:d.id});
+       await devices();
+     });
+     box.append(action);
+     if(banned)continue;
+   }
    const btn=document.createElement("button");
    btn.className="secondary";btn.textContent="Révoquer · "+d.name;
    btn.onclick=()=>guard(async()=>{if(confirm(btn.textContent+" ?")){await manage("revoke",{id:d.id});await devices()}});

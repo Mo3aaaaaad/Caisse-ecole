@@ -69,7 +69,13 @@ async function request(action,data={},token=account?.token) {
     const r=await fetch(apiRoot+"/"+action,{method:"POST",cache:"no-store",credentials:"omit",redirect:"error",signal:controller.signal,
       headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:JSON.stringify(data)});
     if(r.status===401 && account){if(account.role==="seller")await put("meta",true,"seller-locked");await put("meta",null,"session");location.reload();throw Error("Session expirée.")}
+    if(r.status===423 && account?.role==="seller" && action!=="access"){
+      await put("meta",true,"banned");
+      location.reload();
+      throw Error("Accès suspendu.");
+    }
     if(!r.ok)throw Object.assign(Error(r.status===429?"Trop de tentatives. Réessayez plus tard.":
+      r.status===423?"Profil banni. Contactez l’administrateur.":
       r.status===409?"Nom déjà utilisé. Ajoutez une initiale.":
       action==="password"?"Mot de passe incorrect.":
       action==="connect"?(r.status===400?"Vérifiez votre nom.":"Code incorrect ou délai dépassé. Recommencez."):"Accès ou opération refusée."),{status:r.status});
@@ -159,7 +165,23 @@ async function request(action,data={},token=account?.token) {
     const legacyCode=await get("meta","code");
     if(legacyCode)await put("meta",null,"code");
     if(await get("meta","pairing"))await put("meta",null,"pairing");
-    if(saved?.expires>Date.now()){account=saved;await unlock();}
+    if(saved?.expires>Date.now()){
+      account=saved;
+      if(saved.role==="seller" && await get("meta","banned")){
+        form.hidden=true;
+        error.textContent="Profil banni. Seul l’administrateur peut rétablir votre accès.";
+        async function retry(){
+          try{
+            await request("access");
+            await put("meta",false,"banned");
+            location.reload();
+          }catch{setTimeout(retry,5000)}
+        }
+        retry();
+        return;
+      }
+      await unlock();
+    }
     else if(window.crypto?.subtle){
       if((await get("meta","device"))&&!legacyCode&&!saved&&await get("meta","seller-locked")){
         form.hidden=true;
