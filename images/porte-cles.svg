@@ -13,7 +13,7 @@
   <circle cx="85" cy="66" r="8" fill="#ad4e21"/>
   <circle cx="85" cy="68" r="6" fill="#f6e5ca"/>
   <g fill="none" stroke="#fff6d8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M105 54V79H119M128 63V79M128 54v.3M139 79V63M139 70C139 60 153 59 153 69V79M178 63V79M178 71a8 8 0 1 1-16 0 8 8 0 1 1 16 0"/>
+    <path d="M104 76V58M104 66C104 55 119 55 119 65V76M146 67a9 9 0 1 1-18 0 9 9 0 1 1 18 0M155 76V58M155 65C155 56 168 55 168 65V76M168 65C168 56 181 55 181 65V76"/>
   </g>
 </g>
 <path d="M87 49Q90 58 84 66M52 80L55 96" fill="none" stroke="#957858" stroke-width="8" stroke-linecap="round"/>
