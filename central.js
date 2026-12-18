@@ -39,6 +39,7 @@ function applyBatch(r,ops,previous){
  });
 }
 function refreshLocal(){
+ if(accessBlocked)return;
  if(!shared.catalog)return;
  const saleOpen=!byId("payment-modal").hidden;
  if(!saleOpen && shared.bank && (config?.iban!==shared.bank.iban || config?.beneficiary!==shared.bank.beneficiary))
@@ -80,11 +81,16 @@ async function poll(){
    }
    more=r.more||ops.length===25;
  }while(more)
- }catch(e){online=false;refreshLocal()}
+ }catch(e){
+   if(accessBlocked||e.status===423)return;
+   online=false;refreshLocal();
+ }
+ if(accessBlocked)return;
  byId("seller-chip").textContent=account.name+(online?"":" · Hors ligne");
  if(!live&&!manager)toast(online?"Configuration bancaire en attente.":"Connexion initiale nécessaire.");
 }
 function syncNow(){
+ if(accessBlocked)return;
  if(activeSync)return activeSync;
  activeSync=poll().finally(()=>activeSync=null);
  return activeSync;
@@ -94,6 +100,7 @@ async function connectShop(){
  await offerMigration().catch(()=>toast("Lecture de la v13 indisponible. Données locales conservées."));
  byId("settings-btn").hidden=byId("export-btn").hidden=byId("by-seller").hidden=!manager;
  byId("by-seller").onchange=renderHistory;
+ if(accessBlocked)return;
  refreshLocal();
  await syncNow();
  setInterval(()=>{if(!document.hidden)syncNow()},5000);

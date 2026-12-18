@@ -1,6 +1,6 @@
 // Conserver la portée historique pour remplacer les caches des installations existantes.
 const prefix = "elan-" + self.registration.scope + "-";
-const cacheName = prefix + "central-v4";
+const cacheName = prefix + "central-v5";
 const files = [
   "./",
   "./index.html",
@@ -65,6 +65,19 @@ self.addEventListener("activate", (event) =>
 );
 self.addEventListener("fetch", (event) => {
   const req = event.request;
+  // Les anciennes pages encore ouvertes ne reconnaissent pas le refus 423.
+  // Les basculer vers le nouveau contrôle d'accès uniquement en cas de bannissement.
+  if(req.method==="POST" && req.url==="https://desktop-qeh8p23.taila43899.ts.net/sync" &&
+      req.headers.get("Accept")!=="application/json"){
+    const result=fetch(req);
+    event.respondWith(result);
+    event.waitUntil(result.then(async response=>{
+      if(response.status!==423 || !event.clientId)return;
+      const page=await self.clients.get(event.clientId);
+      if(page?.url.startsWith(self.registration.scope))await page.navigate(page.url);
+    }).catch(()=>{}));
+    return;
+  }
   if (req.method !== "GET" || !req.url.startsWith(self.registration.scope))
     return;
   const url = new URL(req.url);

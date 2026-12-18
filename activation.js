@@ -30,6 +30,7 @@ const get = (store, key) =>
 
 function write(store, fn) {
   return new Promise((resolve, reject) => {
+    if (store === "sales" && accessBlocked) return reject(Error("Profil banni."));
     const tx = db.transaction(store==="sales"?["sales","queue","meta"]:store, "readwrite");
     let result, error;
     tx.oncomplete = () => resolve(result);
@@ -45,11 +46,14 @@ function write(store, fn) {
     };
     const table=tx.objectStore(store);
     if(store!=="sales") return run(()=>fn(table,run));
+    const banned=tx.objectStore("meta").get("banned");
     const read=tx.objectStore("meta").get("state");
     read.onsuccess=()=>run(()=>{
+      check(!accessBlocked && !banned.result, "Profil banni.");
       const state=read.result;
       check(state?.generation && state.generation===shared.generation && account.expires>Date.now(),"Reconnectez la caisse.");
       function stage(data,create){
+        check(!accessBlocked, "Profil banni.");
         tx.objectStore("queue").add({id:crypto.randomUUID(),actor:account.id,generation:state.generation,create,data});
         table[create?"add":"put"](data);
       }
@@ -60,19 +64,44 @@ function write(store, fn) {
 }
 const put = (store, val, key) => write(store, (t) => t.put(val, key));
 
-let account;
+let account, accessBlocked=false;
+const lockChannel = typeof BroadcastChannel==="function" ? new BroadcastChannel("sma3il-access") : null;
+if(lockChannel) lockChannel.onmessage=({data})=>{
+  if(account?.role==="seller" && data===account.id) blockSeller(false);
+};
+function blockSeller(notify=true){
+  if(accessBlocked)return;
+  accessBlocked=true;
+  // Retirer aussi les fenêtres de paiement, sans attendre le stockage ou une navigation.
+  const screen=document.createElement("main");
+  screen.id="activation";
+  screen.innerHTML='<section class="modal"><h1>Accès suspendu</h1><p id="activation-error" role="alert">Profil banni. Seul l’administrateur peut rétablir votre accès.</p></section>';
+  document.body.replaceChildren(screen);
+  if(notify)lockChannel?.postMessage(account.id);
+  const saved=put("meta",true,"banned").catch(()=>{});
+  async function retry(){
+    try{
+      await saved;
+      const state=await request("access");
+      if(state.active!==true)throw Error();
+      await put("meta",false,"banned");
+      location.reload();
+    }catch{setTimeout(retry,5000)}
+  }
+  setTimeout(retry,5000);
+}
 const apiRoot="https://desktop-qeh8p23.taila43899.ts.net";
 async function request(action,data={},token=account?.token) {
+  if(accessBlocked && action!=="access") throw Error("Profil banni.");
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),15000);
   try{
     const r=await fetch(apiRoot+"/"+action,{method:"POST",cache:"no-store",credentials:"omit",redirect:"error",signal:controller.signal,
-      headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:JSON.stringify(data)});
+      headers:{"Content-Type":"application/json",Accept:"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:JSON.stringify(data)});
     if(r.status===401 && account){if(account.role==="seller")await put("meta",true,"seller-locked");await put("meta",null,"session");location.reload();throw Error("Session expirée.")}
-    if(r.status===423 && account?.role==="seller" && action!=="access"){
-      await put("meta",true,"banned");
-      location.reload();
-      throw Error("Accès suspendu.");
+    if(r.status===423 && account?.role==="seller"){
+      blockSeller();
+      throw Object.assign(Error("Accès suspendu."),{status:423});
     }
     if(!r.ok)throw Object.assign(Error(r.status===429?"Trop de tentatives. Réessayez plus tard.":
       r.status===423?"Profil banni. Contactez l’administrateur.":
@@ -167,18 +196,13 @@ async function request(action,data={},token=account?.token) {
     if(await get("meta","pairing"))await put("meta",null,"pairing");
     if(saved?.expires>Date.now()){
       account=saved;
-      if(saved.role==="seller" && await get("meta","banned")){
-        form.hidden=true;
-        error.textContent="Profil banni. Seul l’administrateur peut rétablir votre accès.";
-        async function retry(){
-          try{
-            await request("access");
-            await put("meta",false,"banned");
-            location.reload();
-          }catch{setTimeout(retry,5000)}
+      if(saved.role==="seller"){
+        if(await get("meta","banned"))return blockSeller();
+        try{await request("access")}
+        catch(e){
+          if(accessBlocked||e.status===401)return;
+          // Une panne réseau seule ne retire pas l'accès hors ligne déjà autorisé.
         }
-        retry();
-        return;
       }
       await unlock();
     }
