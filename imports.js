@@ -49,11 +49,11 @@ async function preview(data) {
     }
   }
   for (const raw of data.products) {
-    const p = { ...item(raw), state: raw.state, photo: raw.photo };
+    const p = { ...catalogItem(raw), state: raw.state, photo: raw.photo };
     check(
       !seen.has(p.id) &&
         incomingCategories.has(p.category) &&
-        p.price <= 999999999 &&
+        (p.price === null || p.price <= 999999999) &&
         ["active", "off", "archived"].includes(p.state),
     );
     seen.add(p.id);
@@ -61,7 +61,7 @@ async function preview(data) {
     const prev = existing.get(p.id);
     if (!prev) {
       next.products.push(p);
-      changes.push("Ajout · " + p.name + " · " + eur(p.price));
+      changes.push("Ajout · " + p.name + " · " + (p.price===null ? "Prix à définir" : eur(p.price)));
     } else {
       const fields = {
         name: "Nom",
@@ -74,7 +74,7 @@ async function preview(data) {
       };
       const showValue = (k, v) =>
         ["price", "extra"].includes(k)
-          ? eur(v)
+          ? v===null ? "Prix à définir" : eur(v)
           : k === "state"
             ? { active: "Disponible", off: "Rupture", archived: "Archivé" }[v]
             : v;

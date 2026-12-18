@@ -20,17 +20,22 @@ function integer(n, max = 99999999999, min = 1) {
   check(Number.isSafeInteger(n) && n >= min && n <= max);
   return n;
 }
-function item(raw) {
+function item(raw, allowUnsetPrice = false) {
   const { id, name, price, category, extra = 0, option = "" } = raw;
   check(extra ? clean(option) === option : option === "");
   return {
     id: identifier(id),
     name: clean(name),
     category: clean(category ?? "Non classé"),
-    price: integer(price),
+    price: allowUnsetPrice === true && price === null ? null : integer(price),
     extra: integer(extra, 999999999, 0),
     option,
   };
+}
+function catalogItem(raw) {
+  const data = item(raw, true);
+  check(data.price !== null || ["off","archived"].includes(raw.state));
+  return data;
 }
 const undoWindow = 180000;
 
@@ -91,4 +96,4 @@ function sale(raw) {
   };
 }
 
-if (typeof module !== "undefined") module.exports={sale, clean, integer, identifier, check, sum, item};
+if (typeof module !== "undefined") module.exports={sale, clean, integer, identifier, check, sum, item, catalogItem};

@@ -1,4 +1,4 @@
-const categories = ["Sucré", "Salé", "Boissons"];
+const categories = ["Sucré", "Salé", "Boissons", "Porte-clés"];
 const official = [
   ["crepe", "Crêpe", 100, 0, 50],
   ["pancake", "Pancake", 100, 0, 50],
@@ -22,6 +22,7 @@ const official = [
   ["oasis", "Oasis", 180, 2],
   ["the", "Thé marocain", 100, 2],
   ["chocolat", "Chocolat chaud", 150, 2],
+  ["porte-cles", "Porte-clés personnalisés", null, 3],
 ].map(([id, name, price, c, extra = 0]) => ({
   id,
   name,
@@ -29,7 +30,7 @@ const official = [
   category: categories[c],
   extra,
   option: extra ? "Topping" : "",
-  state: "active",
+  state: price === null ? "off" : "active",
   photo: "",
 }));
 
@@ -48,6 +49,7 @@ let catalog,
 const imageFor = (p) =>
   (typeof p.photo === "string" && p.photo.startsWith("data:image/jpeg;base64,") && p.photo) ||
   (p.id === "59e914fa-b602-45b8-bb1d-81b199b9b795" ? "images/profiteroles.svg" :
+   p.id === "porte-cles" ? "images/porte-cles.svg" :
    p.id === "tiramisu" || official.some((i) => i.id === p.id)
     ? "images/" + p.id + ".webp"
     : "icon-192.png");
@@ -99,7 +101,7 @@ function admin() {
   if (!manager) return;
   const active = catalog.products.filter(p => p.state !== "archived");
   const archived = catalog.products.filter(p => p.state === "archived");
-  const edit = p => `<button data-edit="${esc(p.id)}"><span>${esc(p.name)}<small>${esc(p.category)} · ${{active:"Disponible",off:"Rupture",archived:"Archivé"}[p.state]}</small></span>${eur(p.price)}</button>`;
+  const edit = p => `<button data-edit="${esc(p.id)}"><span>${esc(p.name)}<small>${esc(p.category)} · ${p.price===null && p.state==="off" ? "À compléter" : {active:"Disponible",off:"Rupture",archived:"Archivé"}[p.state]}</small></span>${p.price===null ? "Prix à définir" : eur(p.price)}</button>`;
   const arrow = (p, step, disabled) => `<button data-move="${esc(p.id)}" data-step="${step}" aria-label="${step < 0 ? "Monter" : "Descendre"} ${esc(p.name)}" ${disabled ? "disabled" : ""}>${step < 0 ? "↑" : "↓"}</button>`;
   $("#products").innerHTML = active.map((p,i) =>
     `<div class="product-order">${edit(p)}${arrow(p,-1,i===0)}${arrow(p,1,i===active.length-1)}</div>`
@@ -147,6 +149,7 @@ function editProduct(id) {
   if (editing) {
     for (const key of ["name", "option", "category", "state"])
       f[key].value = editing[key];
+    if (editing.price===null && editing.state==="off") f.state.value="active";
     for (const key of ["price", "extra"])
       f[key].value = editing[key] ? (editing[key] / 100).toFixed(2) : "";
   }
